@@ -1,0 +1,36 @@
+# Wortliste BudgetBuddy
+
+Festgelegte Begriffe. Immer genau so verwenden, keine Synonyme. Neue Begriffe erst nach Aarons OK eintragen.
+Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
+
+## Begriffe
+| Begriff | Bedeutung | Nicht verwenden |
+|---|---|---|
+| Budgetvorlage | Grundplan für jeden neuen Monat | Template, Vorlage-Plan |
+| Budgetplan | Ein ganzer Plan, z. B. «Privat» | Haushalt, Budget-Set |
+| Monat starten | Ablauf bei Lohneingang: planen, bezahlen, verteilen | Monat eröffnen |
+| Monat abschliessen | Ablauf am Monatsende: aufnehmen, was passiert ist | Monatsende-Abgleich |
+| Einnahmen · Ausgaben · Sparen | Die drei Gruppen | Kosten, Posten |
+| Fix · Rückstellung · Flexibel | Typen von Ausgaben | Fixkosten-Typ, variabel |
+| Rückstellungskonto | Konto für alle Rückstellungen | Rückstellungstopf |
+| Reservenkonto | Sparkonto, das Überschreitungen auffängt | Reservekonto, Notgroschen |
+| Übertrag | Restbeträge, die in den nächsten Monat gehen | Überschuss, Carry-over |
+| Restbetrag | Was von einem flexiblen Budget übrig ist | Rest-Saldo |
+| entnommen | Geld, das vom Reservenkonto genommen wurde | belastet, Defizit |
+| So viel sollte drauf sein | Erwarteter Kontostand | Soll |
+| Stand laut E-Banking | Tatsächlicher Kontostand | Ist, Saldo |
+| mehr / weniger als erwartet | Abweichung | Differenz |
+| Noch zu verteilen · Alles verteilt · Zu viel verteilt | Stand der Planung | Überschuss, Bilanz |
+| Bezahlung: Manuell / Automatisch | Wie eine Ausgabe bezahlt wird | Rechnung/Abo, «Ich zahle selbst», belastet |
+| Rechnungen bezahlen | Start-Schritt für manuelle Zahlungen | Rechnungen verbuchen |
+
+## Buttons (Muster)
+| Button | Wo |
+|---|---|
+| Betrag bestätigen / Anderen Betrag eingeben | Lohn, Rückstellungskonto, Reservenkonto |
+| Alle als bezahlt markieren / Mit n offenen fortfahren | Rechnungen bezahlen |
+| Schritt abschliessen | Schritt ohne offene Punkte |
+| Mit Abweichung fortfahren | Abgleich mit Abweichung |
+| Nur im <Monat> ändern / Auch Vorlage ändern | Position im Monat ändern |
+| Monat starten / Monat abschliessen | Hub |
+| Sichern / Abbrechen / Fertig / Schliessen | Sheet-Kopf (Fertig/Schliessen nur ohne Eingaben) |

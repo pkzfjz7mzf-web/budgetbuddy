@@ -36,6 +36,24 @@ Aarons persönliche Budget-Web-App (Zero-Based Budgeting mit Rückstellungen, Mo
 - **Plus nur fürs Hinzufügen.** Zeilen, die etwas öffnen, haben einen Pfeil ›.
 - Jede Abweichung beim Rückstellungskonto ist ein Warnsignal (orange). Beim Reservenkonto ist «mehr als erwartet» unkritisch (z. B. Zins).
 
+## UX-Writing (mit Aaron festgelegt am 06.12.2026)
+Gilt für jeden sichtbaren Text. Festgelegte Begriffe stehen in `docs/WORDING.md`.
+1. **Du-Form, durchgehend.** Nie «Ich …» in Optionen oder Buttons, kein Passiv-Behördendeutsch.
+2. **Optionen sind gleich gebaut:** gleiche Wortart, 1–2 Wörter, ähnlich lang. Segmente: Nomen oder kurze Adjektive (Apple HIG).
+3. **Feldname stellt die Frage, Hilfetext nennt die Folge.** Die Folge einer Wahl steht in einer Zeile unter dem Feld, die sich mit der Auswahl ändert, nicht in der Beschriftung.
+4. **Buttons beginnen mit einem Verb** und sagen genau, was passiert. Kein «Ja/Nein», kein «OK». Ein Button sagt eine Sache, nicht zwei.
+5. **Alltagssprache statt Bank- oder Buchhaltungssprache** (nicht: Soll, Ist, Differenz, belastet, Saldo).
+6. **Ein Begriff pro Sache.** Keine Synonyme. Ein neuer Begriff kommt erst nach Aarons OK in die Wortliste.
+7. **Kontrolle vor dem Bauen:** Neue Beschriftungen, Optionen und Hinweise zuerst als Tabelle im Chat zeigen, erst nach Aarons OK umsetzen.
+
+| Falsch (so schon passiert) | Richtig |
+|---|---|
+| «Ich zahle selbst» / «Wird automatisch belastet» | Feld «Bezahlung»: «Manuell» / «Automatisch», Folge im Hilfetext |
+| Button «Stimmt, nichts entnommen» | «Betrag bestätigen» |
+| «Soll CHF 4'890 · Ist · Differenz −40» | «So viel sollte drauf sein», «Stand laut E-Banking», «CHF 40.00 weniger als erwartet» |
+| Link «Stand weicht ab» | Zweiter Button «Anderen Betrag eingeben» |
+| «Nur diesen Monat» / «Auch für künftige Monate» | «Nur im Dezember ändern» / «Auch Vorlage ändern» |
+
 ## Ablauf für Änderungen
 1. Änderung auf Branch `test`.
 2. Testversion bauen: `python3 tools/build-preview.py <scratchpad>/budgetbuddy-test.html`, dann ins feste Test-Artefakt publizieren (immer dasselbe, Link siehe `docs/STATUS.md`). Gleicher Code wie live, nur mit Demo-Datenbank (`tools/preview-mock.js`).
