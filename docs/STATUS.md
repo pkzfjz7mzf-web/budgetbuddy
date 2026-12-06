@@ -3,7 +3,7 @@
 **Jede neue Session liest zuerst diese Datei und macht hier weiter.**
 
 - **Test-Artefakt (immer dasselbe):** https://claude.ai/artifact/NycPc77s6UA2ekCeaBLrH6 (slug `b1f75f68-5376-4098-bc5d-9cb40bb3a881`). Republizieren mit `publish_files` (mode `patch`), `slug` und aktuellem `base_version`.
-- **Aktuelle Testversion:** 1.0 Test 3 (06.12.2026), Artefakt-Version `1796597889-3669`
+- **Aktuelle Testversion:** 1.0 Test 4 (07.12.2026), Artefakt-Version `1796598831-d4ec`
 - **Live:** noch nicht (erst nach Paket 10 und Aarons Freigabe)
 - **GitHub:** Repository `pkzfjz7mzf-web/budgetbuddy` existiert noch nicht. Aaron legt es später an («zuerst testen»). Bis dahin nur lokal committet. Achtung: Ohne Push geht die Arbeit verloren, wenn die Session endet.
 
@@ -14,7 +14,7 @@
 - [x] 4 Monat starten
 - [x] 5 Today
 - [x] 6 Monatsabschluss
-- [ ] 7 Frontend-Iteration mit Aaron ← **hier** (Test 3 publiziert, Test 4 als Nächstes)
+- [ ] 7 Frontend-Iteration mit Aaron ← **hier** (Test 4 publiziert, warte auf Aarons Feedback)
 - [ ] 8 Backend (Supabase-Schema, Login)
 - [ ] 9 Absicherung (Offline, CSV-Export, Keepalive, test_app.py)
 - [ ] 10 Release 1.0
@@ -35,12 +35,15 @@
 - Neuer Start-Schritt 3 «Geld verteilen»: Überweisungen vom Lohnkonto pro Zielkonto zusammengezählt, abhakbar, erst bei CHF 0.00 möglich. Rückstellungskonto prüfen ist jetzt Schritt 4 (nach der Überweisung).
 - UX-Writing-Regeln in CLAUDE.md, Wortliste docs/WORDING.md.
 
-## Nächstes: Test 4 (mit Aaron vereinbart)
-- Ausserordentliche Rechnungen im Schritt «Rechnungen bezahlen»: «+ Rechnung hinzufügen» mit «Bezahlen aus» (Reservenkonto, ein Budget, Neu einplanen). Verrechnung: Überweisung an das Quellkonto wird kleiner; beim Reservenkonto als Entnahme mit Kategorie zählen. Grenzfall: Konto ohne Überweisung → «vom Konto aufs Lohnkonto holen».
-- Vor dem Bauen: neue Texte als Tabelle Aaron zeigen (UX-Writing-Regel 7).
+## Runde 3 → Test 4 (07.12.)
+- Ausserordentliche Rechnungen: «Rechnung hinzufügen» im Schritt Rechnungen und über + oben rechts (aktueller Monat). Feld «Bezahlen aus»: Reservenkonto, flexibles Budget, «Neu einplanen» (nur vor dem Start).
+- Daten: Rechnung mit `src:'extra'`, `source` ('reserve' | Item-ID | 'plan'), `netted` (Verrechnung mit Überweisung, nur wenn vor «Geld verteilen» erfasst), bei 'plan' verknüpfte einmalige Position `item`.
+- Wirkung: Überweisung ans Quellkonto wird kleiner («200.00 − 50.00 Galaxus»), negativ → «Vom Reservenkonto holen». Reservenkonto-Soll minus Rechnungen aus dem Reservenkonto. Restbeträge: Budget minus Rechnungen aus dem Budget. Offene Rechnungen aus dem Vormonat wirken nicht erneut.
+- Bezahlung als iOS-Auswahlliste mit Haken statt Segmented Control (Aarons Kommentar).
+- Nicht vorab gezeigte Texte: «Bezahle sie direkt vom Reservenkonto.» (laufender Monat), «Wähle, woraus du bezahlst.»
 
 ## Offene Fragen an Aaron
-- Was sollen **+** und **Suche** oben rechts tun? Noch weggelassen.
+- **Suche** oben rechts: noch offen (+ ist jetzt «Rechnung hinzufügen»).
 - Rechnungslogik: Fällige Rechnungen aus Rückstellungen erscheinen in Today und im Start, Abos automatisch erledigt. Passt das?
 - Abgeschlossene Monate sind nur lesbar. In der Skizze steht «bearbeiten». Was soll danach noch änderbar sein?
 

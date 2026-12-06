@@ -23,6 +23,11 @@ Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
 | Noch zu verteilen · Alles verteilt · Zu viel verteilt | Stand der Planung | Überschuss, Bilanz |
 | Bezahlung: Manuell / Automatisch | Wie eine Ausgabe bezahlt wird | Rechnung/Abo, «Ich zahle selbst», belastet |
 | Rechnungen bezahlen | Start-Schritt für manuelle Zahlungen | Rechnungen verbuchen |
+| Geld verteilen | Start-Schritt: Überweisungen vom Lohnkonto | Umbuchen, Transfers |
+| Lohnkonto | Konto, auf dem der Lohn eingeht | Hauptkonto (ist nur ein Beispielname) |
+| Bezahlen aus | Quelle einer ausserordentlichen Rechnung | Finanzieren über, Belasten |
+| Neu einplanen | Rechnung aus dem Lohn bezahlen und beim Planen verteilen | Budgetieren |
+| Vom <Konto> holen | Verrechnung ist grösser als die Überweisung | Rückbuchung |
 
 ## Buttons (Muster)
 | Button | Wo |

@@ -248,6 +248,14 @@ details.how p{margin:6px 0 0}
 .switch[aria-checked="true"]::after{transform:translateX(20px)}
 .row.nav{color:var(--accent);font-weight:500}
 .row:disabled{opacity:.5}
+.row.opt .tick{width:22px;height:22px;color:var(--accent);stroke-width:2.5}
+.row.opt[aria-checked="true"] .t{color:var(--fg);font-weight:600}
+.row + .field::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}
+.field.lbl{padding-bottom:0}
+.row.split{padding:0}
+.row.split > button{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 0 10px 16px}
+.row.split > button.edit{flex:1;min-width:0;padding:10px 16px 10px 0;text-align:left}
+.top-r .icon-btn{width:44px;height:44px;border-radius:22px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .check.auto{border:0;color:var(--muted)}
 .check.auto svg{width:18px;height:18px;stroke-width:2}
 .fhint{display:block;margin-top:4px;font-size:13px;color:var(--muted)}
@@ -265,7 +273,7 @@ details.how p{margin:6px 0 0}
     <header class="top" id="top">
       <div class="top-l" id="topL"></div>
       <nav class="tabbar" id="tabbar" aria-label="Bereiche"></nav>
-      <div class="top-r"><span class="sync" id="sync" aria-live="polite"></span></div>
+      <div class="top-r"><span class="sync" id="sync" aria-live="polite"></span><span id="topAdd"></span></div>
     </header>
     <main id="main"></main>
   </div>
@@ -276,7 +284,7 @@ details.how p{margin:6px 0 0}
 'use strict';
 const APP_VERSION = '1.0';
 const CHANGELOG = [
-  {v:'1.0', date:null, items:['Erste Version: Budgetvorlage mit Konten (Beträge pro Monat oder pro Jahr), Monat starten mit Lohn, Rechnungen, Geld verteilen und Rückstellungskonto, Today mit Rechnungen zum Abhaken, Monatsabschluss mit Restbeträgen und Reservenkonto. Kontostände bestätigst du im Normalfall mit einem Tipp.']}
+  {v:'1.0', date:null, items:['Erste Version: Budgetvorlage mit Konten (Beträge pro Monat oder pro Jahr), Monat starten mit Lohn, Rechnungen, Geld verteilen und Rückstellungskonto, Today mit Rechnungen zum Abhaken, Monatsabschluss mit Restbeträgen und Reservenkonto. Kontostände bestätigst du im Normalfall mit einem Tipp. Ausserordentliche Rechnungen erfasst du mit «Bezahlen aus», die App verrechnet sie mit den Überweisungen.']}
 ];
 /* Anzeige der Version. In der Testumgebung setzt tools/build-preview.py window.__TEST_BUILD, z. B. «Test 2». */
 function verLabel(){ const t=window.__TEST_BUILD; return APP_VERSION+(t?' '+t:''); }
@@ -378,7 +386,7 @@ function lastReserveIst(month){
   const r=reserveItem(month.items) || (state.plan && reserveItem(state.plan.items));
   return r ? r2(+r.balance||0) : 0;
 }
-function reserveSoll(month){ const r=reserveItem(month.items); return r2(lastReserveIst(month) + (r?monthly(r):0)); }
+function reserveSoll(month){ const r=reserveItem(month.items); return r2(lastReserveIst(month) + (r?monthly(r):0) - extrasSum(month,'reserve')); }
 /* Konten und Überweisungen */
 function accounts(){ return (state.plan && state.plan.accounts) || []; }
 function salaryAccount(){ return accounts().find(a=>a.salary) || null; }
@@ -399,7 +407,32 @@ function transfersOf(m){
     const g = groups[it.account] || (groups[it.account]={account:it.account, name:accName(it.account)||'Unbekanntes Konto', amount:0, items:[]});
     g.amount=r2(g.amount+v); g.items.push({name:it.name, amount:v});
   }
-  return Object.values(groups).sort((a,b)=>b.amount-a.amount);
+  for(const b of extras(m)){
+    if(!b.netted) continue;
+    const it=sourceItem(m, b.source); if(!it || !it.account || (sal && it.account===sal.id)) continue;
+    const g = groups[it.account] || (groups[it.account]={account:it.account, name:accName(it.account)||'Unbekanntes Konto', amount:0, items:[]});
+    g.amount=r2(g.amount-(+b.amount||0)); (g.nets=g.nets||[]).push({name:b.name, amount:+b.amount||0});
+  }
+  return Object.values(groups).filter(g=>g.amount!==0).sort((a,b)=>b.amount-a.amount);
+}
+/* Ausserordentliche Rechnungen (src 'extra') mit «Bezahlen aus»: Reservenkonto, ein flexibles Budget oder neu einplanen.
+   Wirkung nur im Monat, in dem sie erfasst wurden (nicht bei offenen Rechnungen aus dem Vormonat). */
+function extras(m, source){ return (m.bills||[]).filter(b=>b.src==='extra' && !b.from && (source==null || b.source===source)); }
+function extrasSum(m, source){ return r2(extras(m, source).reduce((a,b)=>a+(+b.amount||0),0)); }
+function sourceItem(m, source){
+  if(source==='reserve') return reserveItem(m.items) || null;
+  return m.items.find(it=>it.id===source) || null;
+}
+function sourceLabel(m, b){
+  if(b.source==='plan') return 'Neu eingeplant';
+  const it=sourceItem(m, b.source); return 'Aus '+(it ? it.name : 'Budget');
+}
+function flexLeft(m, it){ return r2(monthly(it)-extrasSum(m, it.id)); }
+/* Verrechnung ist nur möglich, solange das Geld noch nicht verteilt ist. */
+function canNet(m, source){
+  if(source==='plan' || m.status!=='draft' || m.start.transfers) return false;
+  const it=sourceItem(m, source), sal=salaryAccount();
+  return !!(it && it.account && (!sal || it.account!==sal.id));
 }
 function provisionInflow(m){ return r2(m.items.filter(it=>it.kind==='expense'&&it.type==='reserve').reduce((a,it)=>a+monthly(it),0)); }
 function restTotal(month){ const rest=(month.close&&month.close.rest)||{}; return r2(Object.values(rest).reduce((a,b)=>a+(+b||0),0)); }
@@ -498,6 +531,8 @@ function renderShell(){
   $('#top').hidden = !showNav;
   if(!showNav){ $('#sidebar').innerHTML=''; return; }
   $('#topL').innerHTML = state.ui.sidebar ? '' : '<button class="plan-btn" data-act="planMenu" aria-haspopup="menu">'+esc(planName())+ic('down')+'</button>';
+  const curM=curMonth();
+  $('#topAdd').innerHTML = curM ? '<button class="icon-btn" data-act="addBill" data-id="'+curM.id+'" aria-label="Rechnung hinzufügen" title="Rechnung hinzufügen">'+ic('plus')+'</button>' : '';
   $('#tabbar').innerHTML = '<button class="sb-toggle" data-act="toggleSidebar" aria-label="Seitenleiste einblenden">'+ic('sidebar')+'</button>'
     + TABS.map(([id,l])=>'<button data-act="tab" data-tab="'+id+'"'+(state.tab===id?' aria-current="page"':'')+'>'+l+'</button>').join('');
   if(state.ui.sidebar){
@@ -527,7 +562,10 @@ function render(){
 /* ---------- Today ---------- */
 function billRow(b, monthId){
   if(isAuto(b)) return '<div class="row"><span class="check auto">'+ic('repeat')+'</span><span class="main"><span class="t">'+esc(b.name)+'</span><span class="s">Automatisch</span></span><span class="v">'+chf(b.amount)+'</span></div>';
-  const sub = b.from ? 'Offen aus '+mName(b.from) : 'Manuell';
+  const m=state.months[monthId];
+  const sub = b.from ? 'Offen aus '+mName(b.from) : (b.src==='extra' && m ? sourceLabel(m,b) : 'Manuell');
+  if(b.src==='extra' && !b.from) return '<div class="row split"><button role="checkbox" aria-checked="'+(b.paid?'true':'false')+'" aria-label="'+esc(b.name)+' bezahlt" data-act="toggleBill" data-month="'+monthId+'" data-bill="'+b.id+'"><span class="check">'+ic('check')+'</span></button>'
+    + '<button class="edit" data-act="editBill" data-month="'+monthId+'" data-bill="'+b.id+'"><span class="main"><span class="t">'+esc(b.name)+'</span><span class="s">'+sub+'</span></span><span class="v">'+chf(b.amount)+'</span>'+ic('right','chev')+'</button></div>';
   return '<button class="row" role="checkbox" aria-checked="'+(b.paid?'true':'false')+'" data-act="toggleBill" data-month="'+monthId+'" data-bill="'+b.id+'">'
     + '<span class="check">'+ic('check')+'</span><span class="main"><span class="t">'+esc(b.name)+'</span><span class="s">'+sub+'</span></span>'
     + '<span class="v">'+chf(b.amount)+'</span></button>';
@@ -690,7 +728,7 @@ function transfersSummary(m, avail){
   if(!list.length) return 'Keine Überweisungen nötig';
   const open=list.filter(t=>!sent[t.account]);
   if(m.start.transfers) return open.length ? open.length+' offen' : 'Alle '+list.length+' erledigt';
-  return list.length+(list.length===1?' Überweisung':' Überweisungen')+' · '+chf(list.reduce((a,t)=>a+t.amount,0));
+  return list.length+(list.length===1?' Überweisung':' Überweisungen')+' · '+chf(list.reduce((a,t)=>a+Math.max(0,t.amount),0));
 }
 function billsSummary(m){
   const b=manualBills(m); if(!b.length) return 'Keine Rechnungen fällig';
@@ -851,9 +889,10 @@ function fAccount(F, kind){
   return '<label class="field"><span>Konto</span><select data-f="account">'+(F.account?'':'<option value="" selected disabled>Konto wählen</option>')
     +acc.map(a=>'<option value="'+a.id+'"'+(F.account===a.id?' selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select><small class="fhint">'+hint+'</small></label>';
 }
+/* Auswahl mit Folgen und ohne Standardwert: iOS-Auswahlliste mit Haken statt Segmented Control. */
 function fPay(F){
-  return '<div class="field"><span>Bezahlung</span><div class="seg">'+[['manual','Manuell'],['auto','Automatisch']].map(([v,l])=>'<button type="button" data-act="fset" data-f="pay" data-v="'+v+'" aria-pressed="'+(F.pay===v)+'">'+l+'</button>').join('')+'</div>'
-    +(F.pay?'<small class="fhint">'+PAY_HINT[F.pay]+'</small>':'')+'</div>';
+  return '<div class="field lbl"><span>Bezahlung</span></div><div role="radiogroup" aria-label="Bezahlung">'+['manual','auto'].map(v=>
+    '<button type="button" class="row opt" role="radio" aria-checked="'+(F.pay===v)+'" data-act="fset" data-f="pay" data-v="'+v+'"><span class="main"><span class="t">'+PAY_LABEL[v]+'</span><span class="s">'+PAY_HINT[v]+'</span></span>'+(F.pay===v?ic('check','tick'):'')+'</button>').join('')+'</div>';
 }
 function amtVal(F,key){ const raw=F.raw[key]; return raw!=null ? parseAmt(raw) : (F[key]==null||F[key]===''?null:+F[key]); }
 function errBox(F){ return F.err ? '<p class="err-text">'+esc(F.err)+'</p>' : ''; }
@@ -1020,10 +1059,10 @@ function salarySheet(m){
 function billsSheet(m){
   return {title:'Rechnungen '+mName(m.key), cancel:'Schliessen',
     body(){
-      const b=m.bills||[], open=manualBills(m).filter(x=>!x.paid);
-      if(!b.length) return '<div class="list"><div class="empty">Im '+mName(m.key)+' sind keine Rechnungen fällig.</div></div>'
+      const b=m.bills||[], open=manualBills(m).filter(x=>!x.paid), add=addRow('addBill','','Rechnung hinzufügen').replace('data-kind=""','data-id="'+m.id+'"');
+      if(!b.length) return '<div class="list"><div class="empty">Im '+mName(m.key)+' sind keine Rechnungen fällig.</div>'+add+'</div>'
         +'<button class="btn wide" style="margin-top:16px" data-act="billsDone" data-id="'+m.id+'">Schritt abschliessen</button>';
-      let h='<div class="list">'+b.map(x=>billRow(x,m.id)).join('')+'</div>';
+      let h='<div class="list">'+b.map(x=>billRow(x,m.id)).join('')+add+'</div>';
       if(open.length){
         h+='<button class="btn wide" style="margin-top:16px" data-act="billsAllPaid" data-id="'+m.id+'">Alle als bezahlt markieren</button>'
           +'<button class="btn plain wide" style="margin-top:10px" data-act="billsDone" data-id="'+m.id+'">Mit '+open.length+' offenen fortfahren</button>'
@@ -1061,6 +1100,51 @@ function provisionSheet(m){
       m.start.provision={soll, ist:v}; saveMonth(m); Sheet.close();
     }};
 }
+/* Ausserordentliche Rechnung erfassen oder bearbeiten */
+function billSheet(m, bill){
+  const isNew=!bill;
+  const F = bill ? {name:bill.name, amount:bill.amount, source:bill.source, raw:{}} : {name:'', amount:null, source:null, raw:{}};
+  const r=reserveItem(m.items);
+  const opts=[].concat(r?[['reserve', r.name]]:[], flexItems(m.items).map(it=>[it.id, it.name]), m.status==='draft'?[['plan','Neu einplanen']]:[]);
+  const netFor=src=> (!isNew && bill.source===src) ? !!bill.netted : canNet(m, src);
+  const hintFor=()=>{
+    if(!F.source) return '';
+    if(F.source==='plan') return 'Wird aus dem Lohn bezahlt. Du verteilst den Betrag beim Planen.';
+    const it=sourceItem(m, F.source); if(!it) return '';
+    const net=netFor(F.source);
+    if(F.source==='reserve') return net ? 'Die Überweisung ans '+esc(it.name)+' wird um diesen Betrag kleiner.' : 'Bezahle sie direkt vom '+esc(it.name)+'.';
+    const a=amtVal(F,'amount'), own=(!isNew && bill.source===F.source) ? +bill.amount : 0;
+    const left=r2(flexLeft(m,it)+own-(a>0?a:0));
+    return (net ? 'Die Überweisung an '+esc(accName(it.account))+' wird kleiner. ' : '')+'Für '+esc(it.name)+' bleiben im '+mName(m.key)+' '+chf(left)+'.';
+  };
+  return {title:isNew?'Neue Rechnung':bill.name, done:'Sichern', F,
+    body(){
+      let h='<div class="list">'+fText(F,'name','Name','z. B. Galaxus')+fAmt(F,'amount','Betrag')
+        +'<div class="field lbl"><span>Bezahlen aus</span></div><div class="chips" role="radiogroup" aria-label="Bezahlen aus">'
+        +opts.map(([v,l])=>'<button type="button" class="chipbtn" role="radio" aria-checked="'+(F.source===v)+'" data-act="fset" data-f="source" data-v="'+esc(v)+'">'+esc(l)+'</button>').join('')+'</div></div>'
+        +'<p class="hint" data-out="srcHint"></p>'+errBox(F);
+      if(!isNew) h+='<button class="btn danger wide" style="margin-top:24px" data-act="deleteBill" data-month="'+m.id+'" data-bill="'+bill.id+'">Löschen</button>';
+      return h;
+    },
+    update(){ out('srcHint', hintFor()); },
+    onDone(){
+      F.name=(F.name||'').trim();
+      if(!F.name){ F.err='Bitte gib einen Namen ein.'; return Sheet.refresh(); }
+      const a=amtVal(F,'amount'); if(!(a>0)){ F.err='Bitte gib einen gültigen Betrag ein.'; return Sheet.refresh(); }
+      if(!F.source){ F.err='Wähle, woraus du bezahlst.'; return Sheet.refresh(); }
+      const net=netFor(F.source);
+      const b = bill || {id:uid(), pay:'manual', src:'extra', paid:false};
+      if(b.source==='plan' && F.source!=='plan' && b.item){ m.items=m.items.filter(x=>x.id!==b.item); delete b.item; }
+      Object.assign(b, {name:F.name, amount:a, source:F.source, netted:net});
+      if(F.source==='plan'){
+        let it=b.item && m.items.find(x=>x.id===b.item);
+        if(!it){ it={id:uid(), kind:'expense', type:'fix', once:true, pay:'manual'}; const sal=salaryAccount(); if(sal) it.account=sal.id; m.items.push(it); b.item=it.id; }
+        it.name=F.name; it.amount=a;
+      }
+      if(isNew) (m.bills=m.bills||[]).push(b);
+      saveMonth(m); Sheet.pop();
+    }};
+}
 function transfersSheet(m){
   return {title:'Geld verteilen', cancel:'Schliessen',
     body(){
@@ -1068,10 +1152,16 @@ function transfersSheet(m){
       const fromName = from ? esc(from.name) : 'Lohnkonto';
       if(!list.length) return '<div class="list"><div class="empty">Alles bleibt auf dem '+fromName+'. Keine Überweisungen nötig.</div></div>'
         +'<button class="btn wide" style="margin-top:16px" data-act="sentDone" data-id="'+m.id+'">Schritt abschliessen</button>';
+      const subOf=t=>{
+        const single=t.items.length===1&&t.items[0].name===t.name;
+        let s2 = single ? (t.nets?fmtNum(t.items[0].amount):'') : t.items.map(i=>esc(i.name)+' '+fmtNum(i.amount)).join(' · ');
+        if(t.nets) s2+=t.nets.map(n=>' − '+fmtNum(n.amount)+' '+esc(n.name)).join('');
+        return s2 ? '<span class="s">'+s2.trim()+'</span>' : '';
+      };
       let h='<p class="lead">Überweise vom '+fromName+':</p><div class="list">'+list.map(t=>
         '<button class="row" role="checkbox" aria-checked="'+(!!sent[t.account])+'" data-act="toggleSent" data-month="'+m.id+'" data-acc="'+t.account+'"><span class="check">'+ic('check')+'</span>'
-        +'<span class="main"><span class="t">'+esc(t.name)+'</span>'+(t.items.length===1&&t.items[0].name===t.name?'':'<span class="s">'+t.items.map(i=>esc(i.name)+' '+fmtNum(i.amount)).join(' · ')+'</span>')+'</span>'
-        +'<span class="v">'+chf(t.amount)+'</span></button>').join('')+'</div>';
+        +'<span class="main"><span class="t">'+(t.amount<0?'Vom '+esc(t.name)+' holen':esc(t.name))+'</span>'+subOf(t)+'</span>'
+        +'<span class="v">'+chf(Math.abs(t.amount))+'</span></button>').join('')+'</div>';
       if(open.length) h+='<button class="btn wide" style="margin-top:16px" data-act="sentAll" data-id="'+m.id+'">Alle als überwiesen markieren</button>'
         +'<button class="btn plain wide" style="margin-top:10px" data-act="sentDone" data-id="'+m.id+'">Mit '+open.length+' offenen fortfahren</button>';
       else h+='<button class="btn wide" style="margin-top:16px" data-act="sentDone" data-id="'+m.id+'">Schritt abschliessen</button>';
@@ -1109,7 +1199,7 @@ function restSheet(m){
   return {title:'Restbeträge', done:'Sichern', F,
     body(){
       let h='<p class="lead">Wie viel ist von jedem Budget übrig? Leer heisst CHF 0.00.</p>';
-      h+='<div class="list">'+fl.map(it=>'<label class="row"><span class="main"><span class="t">'+esc(it.name)+'</span><span class="s">Budget '+chf(monthly(it))+'</span></span>'
+      h+='<div class="list">'+fl.map(it=>'<label class="row"><span class="main"><span class="t">'+esc(it.name)+'</span><span class="s">Budget '+chf(flexLeft(m,it))+'</span></span>'
         +'<span class="amt"><b>CHF</b><input class="inline-amt" data-f="'+it.id+'" data-amt="1" inputmode="decimal" value="'+esc(F.raw[it.id]||'')+'" placeholder="0.00" autocomplete="off"></span></label>').join('')
         +(fl.length?'':'<div class="empty">Keine flexiblen Budgets in diesem Monat.</div>')+'</div>';
       h+='<div class="list" style="margin-top:12px"><div class="calc"><span>Übertrag in den '+mName(mAdd(m.key,1))+'</span><span class="v" data-out="total"></span></div></div>';
@@ -1121,7 +1211,7 @@ function restSheet(m){
       const rest={};
       for(const it of fl){ const raw=F.raw[it.id]; const v=raw==null||raw===''?0:parseAmt(raw);
         if(Number.isNaN(v) || v<0){ F.err='Bitte prüfe den Betrag bei «'+it.name+'».'; return Sheet.refresh(); }
-        if(v>monthly(it)){ F.err='«'+it.name+'»: Der Rest kann nicht grösser sein als das Budget.'; return Sheet.refresh(); }
+        if(v>flexLeft(m,it)){ F.err='«'+it.name+'»: Der Rest kann nicht grösser sein als das Budget.'; return Sheet.refresh(); }
         rest[it.id]=v; }
       m.close.rest=rest; saveMonth(m); Sheet.close();
     }};
@@ -1148,7 +1238,7 @@ function reserveSheet(m){
   const allocSum=()=>r2(F.alloc.reduce((a,x)=>{ const v=parseAmt(x.raw); return a+(v>0?v:0); },0));
   return {title:'Reservenkonto prüfen', F,
     body(){
-      if(F.mode==='confirm') return expectBlock('Vergleiche mit deinem E-Banking.', 'So viel sollte drauf sein', soll, 'Letzter Stand '+chf(last)+' + Einzahlung '+chf(monthly(r)))
+      if(F.mode==='confirm') return expectBlock('Vergleiche mit deinem E-Banking.', 'So viel sollte drauf sein', soll, 'Letzter Stand '+chf(last)+' + Einzahlung '+chf(monthly(r))+extras(m,'reserve').map(b=>' − '+esc(b.name)+' '+chf(b.amount)).join(''))
         +confirmButtons()+'<details class="how"><summary>Wozu dieser Schritt?</summary><p>Hat ein flexibles Budget nicht gereicht, hast du Geld vom Reservenkonto genommen. Dann ist weniger drauf als erwartet, und du hältst fest, wofür.</p></details>';
       let h='<div class="list"><div class="calc"><span>Sollte drauf sein</span><span class="v">'+chf(soll)+'</span></div>'+fAmt(F,'ist','Stand laut E-Banking')
         +'<div class="result" data-out="res"></div></div>';
@@ -1245,6 +1335,14 @@ const ACT = {
   toggleBill(el){ const m=monthById(el.dataset.month); const b=m&&(m.bills||[]).find(x=>x.id===el.dataset.bill); if(!b || isAuto(b)) return; b.paid=!b.paid; saveMonth(m); if(Sheet.top()) Sheet.refresh(); else render(); },
   stepSalary(el){ Sheet.open(salarySheet(monthById(el.dataset.id))); },
   stepTransfers(el){ Sheet.open(transfersSheet(monthById(el.dataset.id))); },
+  addBill(el){ closePop(); const m=monthById(el.dataset.id)||curMonth(); if(!m) return; const v=billSheet(m,null); if(Sheet.top()) Sheet.push(v); else Sheet.open(v); },
+  editBill(el){ const m=monthById(el.dataset.month); const b=m&&(m.bills||[]).find(x=>x.id===el.dataset.bill); if(!b) return; const v=billSheet(m,b); if(Sheet.top()) Sheet.push(v); else Sheet.open(v); },
+  async deleteBill(el){
+    const m=monthById(el.dataset.month); const b=m&&(m.bills||[]).find(x=>x.id===el.dataset.bill); if(!b) return;
+    const c=await ask('«'+b.name+'» löschen?', '', [{v:'yes',label:'Löschen',style:'danger'},{v:'no',label:'Abbrechen',style:'plain'}]); if(c!=='yes') return;
+    m.bills=m.bills.filter(x=>x.id!==b.id); if(b.item) m.items=m.items.filter(x=>x.id!==b.item);
+    saveMonth(m); Sheet.pop();
+  },
   toggleSent(el){ const m=monthById(el.dataset.month); if(!m) return; const s=m.start.sent=m.start.sent||{}; s[el.dataset.acc]=!s[el.dataset.acc]; saveMonth(m); Sheet.refresh(); },
   sentAll(el){ const m=monthById(el.dataset.id); if(!m) return; const s=m.start.sent=m.start.sent||{}; transfersOf(m).forEach(t=>{ s[t.account]=true; }); m.start.transfers=true; saveMonth(m); Sheet.close(); },
   sentDone(el){ const m=monthById(el.dataset.id); if(!m) return; m.start.transfers=true; saveMonth(m); Sheet.close(); },
