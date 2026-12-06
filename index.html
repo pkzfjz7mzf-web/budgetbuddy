@@ -1172,7 +1172,10 @@ document.addEventListener('click', e=>{
   if(!el){ if(!e.target.closest('#pop')) closePop(); return; }
   if(el.disabled) return;
   if(el.dataset.act!=='planMenu' && !el.closest('#pop')) closePop();
-  const f=ACT[el.dataset.act]; if(f){ e.preventDefault(); f(el,e); }
+  const f=ACT[el.dataset.act]; if(!f) return;
+  // Der Hintergrund des Sheets (scrim) fängt jeden Klick im Sheet ab: dort Standardverhalten erlauben (Aufklappen, Label-Fokus).
+  if(el.dataset.act!=='scrim') e.preventDefault();
+  f(el,e);
 });
 document.addEventListener('input', e=>{
   const el=e.target, v=Sheet.top(); if(!v || !el.closest('#layer')) return;
