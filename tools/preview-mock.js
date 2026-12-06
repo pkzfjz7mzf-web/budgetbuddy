@@ -3,11 +3,30 @@
    Zwei Startzustände: «Mit Verlauf» (drei abgeschlossene Monate, aktueller Monat läuft) und «Neu einrichten» (leer). */
 window.BB_CONFIG = { supabaseUrl: 'https://demo.invalid', supabaseKey: 'demo' };
 (function(){
-  var DB_KEY = 'budgetbuddy.preview.db', MODE_KEY = 'budgetbuddy.preview.mode';
+  var DB_KEY = 'budgetbuddy.preview.db', MODE_KEY = 'budgetbuddy.preview.mode', TODAY_KEY = 'budgetbuddy.preview.today';
   var mem = {};
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return mem[k]==null?null:mem[k]; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ mem[k]=v; } }
   function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} delete mem[k]; }
+
+  /* Simuliertes Datum: verschiebt die Uhr der ganzen Seite. Die Daten bleiben erhalten («Zeitreise»). */
+  var RealDate = Date, fake = lsGet(TODAY_KEY);
+  if(fake && /^\d{4}-\d{2}-\d{2}$/.test(fake)){
+    var fp = fake.split('-').map(Number), rn = new RealDate();
+    var off = new RealDate(fp[0], fp[1]-1, fp[2], rn.getHours(), rn.getMinutes(), rn.getSeconds()) - rn;
+    var FakeDate = function(){
+      if(!(this instanceof FakeDate)) return new RealDate(RealDate.now()+off).toString();
+      if(arguments.length===0) return new RealDate(RealDate.now()+off);
+      return new (Function.prototype.bind.apply(RealDate, [null].concat([].slice.call(arguments))))();
+    };
+    FakeDate.prototype = RealDate.prototype;
+    FakeDate.now = function(){ return RealDate.now()+off; };
+    FakeDate.UTC = RealDate.UTC; FakeDate.parse = RealDate.parse;
+    window.Date = FakeDate;
+  }
+  window.__todayISO = function(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+  window.__isFakeToday = function(){ return !!fake; };
+  window.__setToday = function(v){ if(v) lsSet(TODAY_KEY, v); else lsDel(TODAY_KEY); location.reload(); };
 
   function key(y,m){ return y+'-'+String(m).padStart(2,'0'); }
   function add(k,n){ var p=k.split('-').map(Number), t=p[0]*12+(p[1]-1)+n; return key(Math.floor(t/12), t%12+1); }
@@ -35,7 +54,7 @@ window.BB_CONFIG = { supabaseUrl: 'https://demo.invalid', supabaseKey: 'demo' };
       I('haushalt','expense','Haushalt',{type:'flex', amount:100}),
       I('reserve','saving','Reservenkonto',{amount:200, target:5000, isReserve:true, balance:4200}),
       I('ferien','saving','Ferien',{amount:250, target:3000}),
-      I('3a','saving','Säule 3a',{amount:588}),
+      I('3a','saving','Säule 3a',{amount:588, yearly:7056}),
       I('generell','saving','Generell',{amount:754})
     ];
   }

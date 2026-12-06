@@ -25,6 +25,17 @@ Aarons persönliche Budget-Web-App (Zero-Based Budgeting mit Rückstellungen, Mo
 - Flexible Budgets werden nie negativ; Überschreitungen zeigen sich beim Reservenkonto.
 - Änderung einer Position im Monat: Rückfrage «Nur diesen Monat» oder «Auch für künftige Monate». Rückstellungen nur in der Vorlage änderbar.
 
+## UX-Regeln (mit Aaron festgelegt am 06.12.2026, für die ganze App)
+- **Normalfall mit einem Tipp.** Kontostände und Lohn: erwarteten Betrag gross zeigen, Hauptbutton «Betrag bestätigen», darunter «Anderen Betrag eingeben». Erst dann erscheint das Eingabefeld (Progressive Disclosure). Vorbild: Abgleich in YNAB.
+- **Gegen blindes Bestätigen** steht direkt über dem Betrag, womit verglichen wird («Vergleiche mit deinem E-Banking»).
+- **Buttons beginnen mit einem Verb** und sagen, was passiert («Alle als bezahlt markieren», «Auch Vorlage ändern»). Kein «Ja/Nein», kein «OK».
+- **Alltagssprache statt Buchhaltung:** «sollte drauf sein», «Stand laut E-Banking», «entnommen», «mehr/weniger als erwartet». Nicht «Soll/Ist/Differenz».
+- **Gleiche Aufgabe, gleiches Muster:** Lohn, Rückstellungskonto und Reservenkonto funktionieren gleich.
+- **Erklärungen einklappen** («Wie wird das berechnet?», «Wozu dieser Schritt?»), nicht als Fliesstext über die Aufgabe stellen.
+- **Dialoge sparsam:** nur für Folgenreiches (Monat abschliessen, Löschen, Vorlage mitändern). Abweichungen werden im Sheet selbst bestätigt («Mit Abweichung fortfahren»).
+- **Plus nur fürs Hinzufügen.** Zeilen, die etwas öffnen, haben einen Pfeil ›.
+- Jede Abweichung beim Rückstellungskonto ist ein Warnsignal (orange). Beim Reservenkonto ist «mehr als erwartet» unkritisch (z. B. Zins).
+
 ## Ablauf für Änderungen
 1. Änderung auf Branch `test`.
 2. Testversion bauen: `python3 tools/build-preview.py <scratchpad>/budgetbuddy-test.html`, dann ins feste Test-Artefakt publizieren (immer dasselbe, Link siehe `docs/STATUS.md`). Gleicher Code wie live, nur mit Demo-Datenbank (`tools/preview-mock.js`).

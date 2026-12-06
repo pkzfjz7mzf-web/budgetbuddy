@@ -55,6 +55,8 @@ css += """
 .test-band .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;max-width:1040px;margin:0 auto;padding:8px 24px;font-size:13px;font-weight:600;line-height:1.3}
 .test-band span{flex:1 1 260px;min-width:0}
 .test-band button{flex:none;min-height:32px;padding:0 12px;border-radius:16px;background:var(--surface);color:var(--fg);font-size:13px;font-weight:600}
+.test-band .tdate{display:inline-flex;align-items:center;gap:6px}
+.test-band input[type=date]{min-height:32px;padding:0 8px;border:0;border-radius:16px;background:var(--surface);color:var(--fg);font:600 13px var(--f)}
 """
 body = src[src.index('<div id="app">'):src.rindex('<script>')]
 js = src[src.rindex('<script>') + 8:src.rindex('</script>')]
@@ -69,7 +71,11 @@ js = js.replace('src="icons/icon-192.png"', 'src="' + icon + '"')
 band = ('<div class="test-band" role="note"><div class="in"><span>Testumgebung · ' + band_ver + '. Demo-Daten, '
         'nichts wird in eine echte Datenbank gespeichert. Neu starten:</span>'
         '<button type="button" onclick="window.__resetDemo&&window.__resetDemo(\'history\')">Mit Verlauf</button>'
-        '<button type="button" onclick="window.__resetDemo&&window.__resetDemo(\'empty\')">Neu einrichten</button></div></div>\n')
+        '<button type="button" onclick="window.__resetDemo&&window.__resetDemo(\'empty\')">Neu einrichten</button>'
+        '<label class="tdate">Heute ist <input type="date" id="tdate" onchange="window.__setToday&&window.__setToday(this.value)"></label>'
+        '<button type="button" id="treal" onclick="window.__setToday&&window.__setToday(\'\')" hidden>Echtes Datum</button></div></div>\n'
+        '<script>(function(){var i=document.getElementById(\'tdate\');if(i&&window.__todayISO)i.value=window.__todayISO();'
+        'var r=document.getElementById(\'treal\');if(r&&window.__isFakeToday&&window.__isFakeToday())r.hidden=false;})();</script>\n')
 
 page = ('<!doctype html>\n<html lang="de-CH">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'

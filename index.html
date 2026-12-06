@@ -194,7 +194,7 @@ button.row:active,a.row:active{background:var(--sunken)}
 .calc{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;font-size:15px}
 .calc + .calc{border-top:1px solid var(--line)}
 .calc .v{font-variant-numeric:tabular-nums;font-weight:600}
-.pos{color:var(--ok)} .negc{color:var(--bad)}
+.pos{color:var(--ok)} .negc{color:var(--bad)} .warnc{color:var(--warn)}
 
 /* Sheets: iPad-Formsheet in der Mitte, auf schmalen Bildschirmen von unten */
 .scrim{position:fixed;inset:0;z-index:50;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:24px;animation:fade .18s ease-out}
@@ -221,6 +221,32 @@ button.row:active,a.row:active{background:var(--sunken)}
 .pop .muted{display:block;padding:8px 12px;font-size:13px;color:var(--faint)}
 .toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;padding:12px 18px;border-radius:24px;background:var(--fg);color:var(--bg);font-size:15px;font-weight:500;box-shadow:var(--shadow);animation:rise .2s ease-out}
 .scrim.still,.scrim.still .sheet{animation:none}
+/* Abgleich, Chips, Schalter, Monat/Jahr-Paar */
+.lead{margin:4px 4px 12px;color:var(--muted);font-size:15px}
+.expect{display:flex;flex-direction:column;align-items:center;gap:2px;padding:22px 16px;margin-bottom:16px;background:var(--surface);border-radius:var(--r-l);text-align:center}
+.expect .k{font-size:15px;color:var(--muted)}
+.expect .big{font:700 34px/1.15 var(--f-round);font-variant-numeric:tabular-nums}
+.expect .s{margin-top:4px;font-size:13px;color:var(--muted)}
+.result{padding:12px 16px;font-size:15px;font-weight:600;border-top:1px solid var(--line)}
+.result:empty{display:none}
+details.how{margin:16px 4px 0;font-size:14px;color:var(--muted)}
+details.how summary{color:var(--accent);font-weight:500;cursor:pointer;min-height:32px;display:flex;align-items:center}
+details.how p{margin:6px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.chipbtn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line-strong);background:var(--surface);font-weight:500}
+.chipbtn[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.link{display:inline-flex;align-items:center;min-height:44px;margin:4px 4px 0;color:var(--accent);font-weight:500;font-size:15px}
+.pair{display:grid;grid-template-columns:1fr 1fr;position:relative}
+.pair .field + .field{border-left:1px solid var(--line)}
+.pair .field + .field::before{display:none}
+.field + .pair::before,.pair + .field::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}
+.field.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.field.sw > span{margin:0;font-size:17px;color:var(--fg)}
+.switch{flex:none;width:51px;height:31px;border-radius:16px;background:var(--line-strong);position:relative;transition:background .2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.switch[aria-checked="true"]{background:var(--ok)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.row.nav{color:var(--accent);font-weight:500}
 @keyframes fade{from{opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -246,7 +272,7 @@ button.row:active,a.row:active{background:var(--sunken)}
 'use strict';
 const APP_VERSION = '1.0';
 const CHANGELOG = [
-  {v:'1.0', date:null, items:['Erste Version: Budgetvorlage, Monat starten mit Lohn, Rechnungen und Rückstellungskonto, Today mit Rechnungen zum Abhaken, Monatsabschluss mit Restbeträgen und Reservenkonto.']}
+  {v:'1.0', date:null, items:['Erste Version: Budgetvorlage (Beträge pro Monat oder pro Jahr), Monat starten mit Lohn, Rechnungen und Rückstellungskonto, Today mit Rechnungen zum Abhaken, Monatsabschluss mit Restbeträgen und Reservenkonto. Kontostände bestätigst du im Normalfall mit einem Tipp.']}
 ];
 /* Anzeige der Version. In der Testumgebung setzt tools/build-preview.py window.__TEST_BUILD, z. B. «Test 2». */
 function verLabel(){ const t=window.__TEST_BUILD; return APP_VERSION+(t?' '+t:''); }
@@ -475,7 +501,7 @@ function viewToday(){
         +'<button class="btn" data-act="openMonth" data-id="'+cur.id+'">Monat starten</button></div>';
     } else {
       const d=daysUntil(nextPayday()), overdue = cur.key < keyForToday();
-      const when = overdue ? 'fällig' : d===0 ? 'heute' : d===1 ? 'morgen' : 'in '+d+' Tagen';
+      const when = overdue ? 'jetzt fällig' : d===0 ? 'heute' : d===1 ? 'morgen' : 'in '+d+' Tagen';
       const soon = overdue || d<=3;
       h+='<div class="card due-card"><div><div class="k">Nächster Monatsabschluss · '+mLabel(cur.key)+'</div><div class="big">'+when+'</div></div>'
         +'<button class="btn'+(soon?'':' sec')+'" data-act="openMonth" data-id="'+cur.id+'">'+(soon?'Abschluss starten':'Öffnen')+'</button></div>';
@@ -527,6 +553,7 @@ function posRow(it, opts){
     if(it.once) sub='Einmalig';
   } else if(it.kind==='saving' && it.isReserve) sub=[it.name!=='Reservenkonto'?'Reservenkonto':'', it.target?'Ziel '+chf(it.target):''].filter(Boolean).join(' · ');
   else if(it.kind==='saving' && it.target) sub='Ziel '+chf(it.target);
+  if(it.yearly!=null && it.type!=='reserve') sub=[sub, chf(it.yearly)+' pro Jahr'].filter(Boolean).join(' · ');
   const tag = opts.edit ? 'button' : 'div';
   const attrs = opts.edit ? ' data-act="'+opts.edit+'" data-item="'+it.id+'"' : '';
   return '<'+tag+' class="row"'+attrs+'><span class="main"><span class="t">'+esc(it.name)+'</span>'+(sub?'<span class="s">'+sub+'</span>':'')+'</span>'
@@ -546,19 +573,20 @@ function positionsHtml(items, opts){
     return s+'</div>';
   };
   const carry = opts.carry ? {t:'Übertrag', s:'Restbeträge aus dem Vormonat', v:opts.carry} : null;
-  h+=sec('Einnahmen', inc, opts.manage?addRow('manage','income','Einnahmen verwalten'):'', carry);
+  h+=sec('Einnahmen', inc, opts.manage?navRow('manage','income','Einnahmen verwalten'):'', carry);
   h+='<div class="sec-title">Ausgaben<small class="num">'+chf(groupTotal(items.filter(i=>i.kind==='expense')))+'</small></div><div class="list">';
   const groups=[['fix','Fix'],['reserve','Rückstellungen'],['flex','Flexibel']];
   let any=false;
   groups.forEach(([t,l])=>{ const list=ex(t); if(!list.length) return; any=true;
     h+='<div class="row head"><span class="main">'+l+'</span><span class="num">'+chf(groupTotal(list))+'</span></div>'+list.map(it=>posRow(it,opts)).join(''); });
   if(!any) h+='<div class="empty">Noch nichts erfasst.</div>';
-  if(opts.manage) h+=addRow('manage','expense','Ausgaben verwalten');
+  if(opts.manage) h+=navRow('manage','expense','Ausgaben verwalten');
   if(opts.addOnce) h+=addRow('addOnce','','Einmalige Ausgabe');
   h+='</div>';
-  h+=sec('Sparen', sav, opts.manage?addRow('manage','saving','Sparkonten verwalten'):'');
+  h+=sec('Sparen', sav, opts.manage?navRow('manage','saving','Sparkonten verwalten'):'');
   return h;
 }
+function navRow(act, kind, label){ return '<button class="row nav" data-act="'+act+'" data-kind="'+kind+'"><span class="main">'+label+'</span>'+ic('right','chev')+'</button>'; }
 function addRow(act, kind, label){ return '<button class="row add" data-act="'+act+'" data-kind="'+kind+'">'+ic('plus')+'<span class="main">'+label+'</span></button>'; }
 function availHtml(v, label){
   const cls = v===0 ? 'zero' : v<0 ? 'neg' : '';
@@ -579,9 +607,9 @@ function viewMonth(m){
     const ready = st.salary && st.bills && p && avail===0;
     side+=availHtml(avail);
     side+='<div class="sec-title">Start-Schritte</div><div class="list steps">'
-      + stepRow(1, st.salary, 'Lohn bestätigen', st.salary?chf(sums(m.items).inc)+' bestätigt':'Tatsächlichen Lohn erfassen', 'stepSalary', m.id)
+      + stepRow(1, st.salary, 'Lohn bestätigen', (st.salary?'':'Erwartet: ')+chf(sums(m.items).inc)+(st.salary?' bestätigt':''), 'stepSalary', m.id)
       + stepRow(2, st.bills, 'Rechnungen bezahlen', billsSummary(m), 'stepBills', m.id)
-      + stepRow(3, !!p, 'Rückstellungskonto abgleichen', p?('Ist '+chf(p.ist)+(r2(p.ist-p.soll)===0?' · stimmt':' · Differenz '+chf(p.ist-p.soll,true))):'Soll '+chf(provisionSoll(m)), 'stepProvision', m.id)
+      + stepRow(3, !!p, 'Rückstellungskonto prüfen', p?provSummary(p):'Sollte '+chf(provisionSoll(m))+' zeigen', 'stepProvision', m.id)
       + '</div>';
     side+='<button class="btn wide" style="margin-top:16px" data-act="startMonth" data-id="'+m.id+'"'+(ready?'':' disabled')+'>Monat starten</button>';
     if(!ready) side+='<p class="hint">'+startBlocker(m, avail)+'</p>';
@@ -593,7 +621,7 @@ function viewMonth(m){
     const ready = c.rest && c.reserve;
     side+='<div class="sec-title" style="margin-top:4px">Abschluss-Schritte</div><div class="list steps">'
       + stepRow(1, !!c.rest, 'Restbeträge erfassen', c.rest?'Übertrag '+chf(restTotal(m)):'Was ist von den flexiblen Budgets übrig?', 'stepRest', m.id)
-      + stepRow(2, !!c.reserve, 'Reservenkonto abgleichen', c.reserve?('Ist '+chf(c.reserve.ist)+(r2(c.reserve.ist-c.reserve.soll)===0?' · stimmt':' · Differenz '+chf(c.reserve.ist-c.reserve.soll,true))):'Soll '+chf(reserveSoll(m)), 'stepReserve', m.id)
+      + stepRow(2, !!c.reserve, 'Reservenkonto prüfen', c.reserve?reserveSummary(c.reserve):'Hat ein Budget nicht gereicht?', 'stepReserve', m.id)
       + '</div>';
     side+='<button class="btn wide" style="margin-top:16px" data-act="closeMonth" data-id="'+m.id+'"'+(ready?'':' disabled')+'>Monat abschliessen</button>';
     if(!ready) side+='<p class="hint">Erledige beide Schritte, dann kannst du '+mName(m.key)+' abschliessen.</p>';
@@ -603,9 +631,10 @@ function viewMonth(m){
     const c=m.close||{}, res=c.reserve;
     side+='<div class="sec-title" style="margin-top:4px">Abschluss</div><div class="list">'
       + '<div class="calc"><span>Übertrag in den '+mName(mAdd(m.key,1))+'</span><span class="v">'+chf(restTotal(m))+'</span></div>'
-      + (res?'<div class="calc"><span>Reservenkonto Ist</span><span class="v">'+chf(res.ist)+'</span></div>'
-        +'<div class="calc"><span>Differenz zum Soll</span><span class="v '+(res.ist-res.soll<0?'negc':'')+'">'+chf(res.ist-res.soll,true)+'</span></div>':'')
-      + (res&&res.alloc&&res.alloc.length?res.alloc.map(a=>'<div class="calc"><span>→ '+esc(a.to)+'</span><span class="v">'+chf(a.amount)+'</span></div>').join(''):'')
+      + (res&&!res.skip?'<div class="calc"><span>Stand Reservenkonto</span><span class="v">'+chf(res.ist)+'</span></div>'
+        +(r2(res.ist-res.soll)<0?'<div class="calc"><span>Entnommen</span><span class="v negc">'+chf(res.soll-res.ist)+'</span></div>':'')
+        +(r2(res.ist-res.soll)>0?'<div class="calc"><span>Mehr als erwartet</span><span class="v pos">'+chf(res.ist-res.soll)+'</span></div>':''):'')
+      + (res&&res.alloc&&res.alloc.length?res.alloc.map(a=>'<div class="calc"><span>für '+esc(a.to)+'</span><span class="v">'+chf(a.amount)+'</span></div>').join(''):'')
       + '</div>';
     const rest=c.rest||{};
     const fl=flexItems(m.items);
@@ -621,7 +650,7 @@ function billsSummary(m){
 }
 function startBlocker(m, avail){
   const st=m.start||{}, miss=[];
-  if(!st.salary) miss.push('Lohn bestätigen'); if(!st.bills) miss.push('Rechnungen ansehen'); if(!st.provision) miss.push('Rückstellungskonto abgleichen');
+  if(!st.salary) miss.push('Lohn bestätigen'); if(!st.bills) miss.push('Rechnungen bezahlen'); if(!st.provision) miss.push('Rückstellungskonto prüfen');
   let s = miss.length ? 'Noch offen: '+miss.join(', ')+'. ' : '';
   if(avail>0) s+='Verteile noch '+chf(avail)+', zum Beispiel aufs Sparen oder in ein flexibles Budget.';
   else if(avail<0) s+='Du hast '+chf(-avail)+' zu viel verteilt. Kürze eine Position.';
@@ -633,15 +662,15 @@ function monthNotes(m){
   const r=reserveItem(m.items);
   if(r && +r.target){ const last=lastReserveIst(m); if(last < +r.target) h+='<div class="note">'+ic('info')+'<span>Reservenkonto: '+chf(r.target-last)+' unter dem Ziel von '+chf(r.target)+'</span></div>'; }
   const p=prevMonth(m);
-  if(p && p.close && p.close.reserve && r2(p.close.reserve.ist-p.close.reserve.soll)<0) h+='<div class="note">'+ic('warn')+'<span>Im '+mName(p.key)+' fehlten '+chf(p.close.reserve.soll-p.close.reserve.ist)+' auf dem Reservenkonto.</span></div>';
+  const pr=p&&p.close&&p.close.reserve;
+  if(pr && !pr.skip && r2(pr.ist-pr.soll)<0) h+='<div class="note">'+ic('warn')+'<span>Im '+mName(p.key)+' wurden '+chf(pr.soll-pr.ist)+' vom Reservenkonto entnommen'+(pr.alloc&&pr.alloc.length?' ('+pr.alloc.map(a=>esc(a.to)).join(', ')+')':'')+'.</span></div>';
   return h;
 }
+function provSummary(p){ const d=r2(p.ist-p.soll); return d===0 ? 'Stand bestätigt' : chf(Math.abs(d))+(d<0?' weniger':' mehr')+' als erwartet'; }
 function accountsHtml(m){
-  const p=m.start&&m.start.provision;
-  return '<div class="sec-title">Konten</div><div class="list">'
-    + '<div class="calc"><span>Rückstellungskonto Soll</span><span class="v">'+chf(provisionSoll(m))+'</span></div>'
-    + (p?'<div class="calc"><span>Ist beim Start</span><span class="v">'+chf(p.ist)+'</span></div>':'')
-    + '<div class="calc"><span>Reservenkonto Soll</span><span class="v">'+chf(reserveSoll(m))+'</span></div></div>';
+  return '<div class="sec-title">Erwartete Kontostände</div><div class="list">'
+    + '<div class="calc"><span>Rückstellungskonto</span><span class="v">'+chf(provisionSoll(m))+'</span></div>'
+    + (reserveItem(m.items)?'<div class="calc"><span>Reservenkonto Ende '+mName(m.key)+'</span><span class="v">'+chf(reserveSoll(m))+'</span></div>':'')+'</div>';
 }
 
 /* ---------- Vorlage (Hub) ---------- */
@@ -684,7 +713,7 @@ function viewWelcome(){
   return '<div class="center"><img class="logo" src="icons/icon-192.png" alt="">'
     +'<h1 class="page-title">Willkommen bei BudgetBuddy</h1><p class="page-sub">Jeder Franken bekommt eine Aufgabe. Starte mit deinem ersten Budgetplan.</p>'
     +'<div class="list"><label class="field"><span>Name des Budgetplans</span><input id="wName" value="Privat" maxlength="40" autocomplete="off"></label></div>'
-    +'<button class="btn wide" style="margin-top:16px" data-act="createPlan">Los geht\'s</button></div>';
+    +'<button class="btn wide" style="margin-top:16px" data-act="createPlan">Budgetplan erstellen</button></div>';
 }
 function viewLogin(msg){
   return '<div class="center"><img class="logo" src="icons/icon-192.png" alt=""><h1 class="page-title">BudgetBuddy</h1><p class="page-sub">Melde dich an, um deine Budgets zu laden.</p>'
@@ -703,7 +732,7 @@ const Sheet = {
   top(){ return this.stack[this.stack.length-1] || null; },
   draw(anim){
     const v=this.top(); if(!v) return;
-    const left = this.stack.length>1 ? '<button class="hbtn" data-act="sheetBack">'+ic('left')+'Zurück</button>' : '<button class="hbtn" data-act="sheetClose">'+(v.cancel||'Abbrechen')+'</button>';
+    const left = this.stack.length>1 ? '<button class="hbtn" data-act="sheetBack">'+ic('left')+'Zurück</button>' : (v.noCancel ? '' : '<button class="hbtn" data-act="sheetClose">'+(v.cancel||'Abbrechen')+'</button>');
     const right = v.done ? '<button class="hbtn strong" data-act="sheetDone">'+v.done+'</button>' : '';
     const prevScroll = $('#layer .sheet-body') ? $('#layer .sheet-body').scrollTop : 0;
     $('#layer').innerHTML='<div class="scrim'+(anim?'':' still')+'" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(v.title)+'">'
@@ -734,6 +763,23 @@ function rawOf(F,key){ return F.raw[key]!=null ? F.raw[key] : (F[key]!=null && F
 function fAmt(F,key,label){ return '<label class="field"><span>'+label+'</span><div class="amt"><b>CHF</b><input data-f="'+key+'" data-amt="1" inputmode="decimal" value="'+esc(rawOf(F,key))+'" placeholder="0.00" autocomplete="off"></div></label>'; }
 function fText(F,key,label,ph){ return '<label class="field"><span>'+label+'</span><input data-f="'+key+'" value="'+esc(F[key]||'')+'" placeholder="'+esc(ph||'')+'" maxlength="50" autocomplete="off"></label>'; }
 function fSeg(label,key,opts,cur){ return '<div class="field"><span>'+label+'</span><div class="seg">'+opts.map(([v,l])=>'<button type="button" data-act="fset" data-f="'+key+'" data-v="'+v+'" aria-pressed="'+(String(cur)===String(v))+'">'+l+'</button>').join('')+'</div></div>'; }
+function fPair(F, flex){
+  return '<div class="pair">'+fAmt(F,'amount', flex?'Budget pro Monat':'Pro Monat')+fAmt(F,'yearly', flex?'Budget pro Jahr':'Pro Jahr')+'</div>';
+}
+function fSwitch(label,key,on){ return '<div class="field sw"><span>'+label+'</span><button type="button" class="switch" role="switch" aria-checked="'+(!!on)+'" aria-label="'+esc(label)+'" data-act="fset" data-f="'+key+'" data-v="'+(!on)+'"></button></div>'; }
+/* Monat und Jahr sind gekoppelt: wer eines eintippt, sieht das andere mitlaufen. Gespeichert wird, was zuletzt eingegeben wurde. */
+function pairInput(F, el){
+  const k=el.dataset.f; if(k!=='amount' && k!=='yearly') return false;
+  F.raw[k]=el.value; F.per = k==='yearly' ? 'year' : 'month';
+  const v=parseAmt(el.value), other = k==='amount' ? 'yearly' : 'amount';
+  const ov = (v===null || Number.isNaN(v)) ? '' : fmtNum(k==='amount' ? v*12 : v/12);
+  F.raw[other]=ov; const o=$('#layer input[data-f="'+other+'"]'); if(o) o.value=ov;
+  return true;
+}
+function pairValue(F){
+  if(F.per==='year'){ const y=amtVal(F,'yearly'); return (y===null||!(y>=0)) ? null : {amount:r2(y/12), yearly:y}; }
+  const a=amtVal(F,'amount'); return (a===null||!(a>=0)) ? null : {amount:a};
+}
 function amtVal(F,key){ const raw=F.raw[key]; return raw!=null ? parseAmt(raw) : (F[key]==null||F[key]===''?null:+F[key]); }
 function errBox(F){ return F.err ? '<p class="err-text">'+esc(F.err)+'</p>' : ''; }
 
@@ -741,7 +787,7 @@ function errBox(F){ return F.err ? '<p class="err-text">'+esc(F.err)+'</p>' : ''
 const KIND_TITLE = {income:'Einnahmen', expense:'Ausgaben', saving:'Sparkonten'};
 const KIND_NEW = {income:'Neue Einnahme', expense:'Neue Ausgabe', saving:'Neues Sparkonto'};
 function manageSheet(kind){
-  return {title:KIND_TITLE[kind], done:'Fertig', cancel:'Schliessen', onDone(){ Sheet.close(); },
+  return {title:KIND_TITLE[kind], done:'Fertig', noCancel:true, onDone(){ Sheet.close(); },
     body(){
       const list=state.plan.items.filter(i=>i.kind===kind);
       return '<div class="list">'+list.map(it=>posRow(it,{edit:'tplItem'})).join('')
@@ -753,6 +799,8 @@ function itemSheet(kind, item){
   const now=mParse(keyForToday()).m;
   const F = item ? Object.assign(clone(item), {raw:{}}) : {id:uid(), kind, name:'', amount:null, type:kind==='expense'?'fix':undefined, pay:'sub', period:12, due:now, total:null, target:null, isReserve:false, balance:null, raw:{}};
   if(kind==='expense' && !F.pay) F.pay='sub';
+  F.per = (item && item.yearly!=null) ? 'year' : 'month';
+  if(F.yearly==null && F.amount!=null) F.yearly=r2(F.amount*12);
   return {title:item?item.name:KIND_NEW[kind], done:'Sichern', F,
     body(){
       let h='<div class="list">'+fText(F,'name','Name', kind==='income'?'z. B. Lohn':kind==='saving'?'z. B. Ferien':'z. B. Miete');
@@ -762,14 +810,14 @@ function itemSheet(kind, item){
           h+=fAmt(F,'total','Gesamtbetrag der Rechnung');
           h+=fSeg('Rhythmus','period',PERIODS.map(p=>[p, p===12?'jährlich':'alle '+p+' Monate']),F.period);
           h+='<label class="field"><span>'+(+F.period===12?'Fällig im':'Erstmals fällig im')+'</span><select data-f="due">'+MONTHS.map((n,i)=>'<option value="'+(i+1)+'"'+(+F.due===i+1?' selected':'')+'>'+n+'</option>').join('')+'</select></label>';
-        } else h+=fAmt(F,'amount', F.type==='flex'?'Budget pro Monat':'Betrag pro Monat');
+        } else h+=fPair(F, F.type==='flex');
         if(F.type!=='flex') h+=fSeg('Zahlungsart','pay',[['bill','Rechnung'],['sub','Abo']],F.pay);
       } else if(kind==='income'){
-        h+=fAmt(F,'amount','Betrag pro Monat');
+        h+=fPair(F,false);
       } else {
-        h+=fAmt(F,'amount','Betrag pro Monat');
+        h+=fPair(F,false);
         h+=fAmt(F,'target','Zielbetrag (optional)');
-        h+=fSeg('Reservenkonto','isReserve',[['false','Nein'],['true','Ja']],!!F.isReserve);
+        h+=fSwitch('Als Reservenkonto verwenden','isReserve',F.isReserve);
         if(F.isReserve) h+=fAmt(F,'balance','Aktueller Stand');
       }
       h+='</div>';
@@ -783,6 +831,7 @@ function itemSheet(kind, item){
       if(item) h+='<button class="btn danger wide" style="margin-top:24px" data-act="tplDelete" data-item="'+item.id+'">Löschen</button>';
       return h;
     },
+    onInput(el){ return pairInput(F, el); },
     update(){
       if(kind==='expense' && F.type==='reserve'){
         const t=amtVal(F,'total'); out('perMonth', t>0 ? chf(t/(+F.period||12)) : '–');
@@ -796,10 +845,10 @@ function itemSheet(kind, item){
       if(kind==='expense'){
         it.type=F.type;
         if(F.type==='reserve'){ const t=amtVal(F,'total'); if(!(t>0)){ F.err='Bitte gib den Gesamtbetrag ein.'; return Sheet.refresh(); } it.total=t; it.period=+F.period; it.due=+F.due; }
-        else { const a=amtVal(F,'amount'); if(!(a>=0) || a===null){ F.err='Bitte gib einen gültigen Betrag ein.'; return Sheet.refresh(); } it.amount=a; }
+        else { const pv=pairValue(F); if(!pv){ F.err='Bitte gib einen gültigen Betrag ein.'; return Sheet.refresh(); } Object.assign(it,pv); }
         if(F.type!=='flex') it.pay=F.pay;
       } else {
-        const a=amtVal(F,'amount'); if(!(a>=0) || a===null){ F.err='Bitte gib einen gültigen Betrag ein.'; return Sheet.refresh(); } it.amount=a;
+        const pv=pairValue(F); if(!pv){ F.err='Bitte gib einen gültigen Betrag ein.'; return Sheet.refresh(); } Object.assign(it,pv);
         if(kind==='saving'){
           const tg=amtVal(F,'target'); if(Number.isNaN(tg)){ F.err='Der Zielbetrag ist ungültig.'; return Sheet.refresh(); } if(tg) it.target=tg;
           if(F.isReserve){ it.isReserve=true; const b=amtVal(F,'balance'); if(Number.isNaN(b)){ F.err='Der aktuelle Stand ist ungültig.'; return Sheet.refresh(); } it.balance=b||0; }
@@ -839,72 +888,101 @@ function posSheet(m, item){
       let alsoTpl=false;
       const tpl=state.plan.items.find(x=>x.id===F.id);
       if(!F.once && tpl && r2(monthly(tpl))!==a){
-        const c=await ask('Auch in der Vorlage ändern?', F.name+': '+chf(a)+' statt '+chf(monthly(tpl))+'.', [{v:'month',label:'Nur diesen Monat'},{v:'tpl',label:'Auch für künftige Monate',style:'sec'},{v:'cancel',label:'Abbrechen',style:'plain'}]);
+        const c=await ask('Auch in der Vorlage ändern?', F.name+': '+chf(a)+' statt '+chf(monthly(tpl))+'.', [{v:'month',label:'Nur im '+mName(m.key)+' ändern'},{v:'tpl',label:'Auch Vorlage ändern',style:'sec'},{v:'cancel',label:'Abbrechen',style:'plain'}]);
         if(!c || c==='cancel') return; alsoTpl = c==='tpl';
       }
       const it=m.items.find(x=>x.id===F.id);
       if(it){ it.amount=a; if(F.once) it.name=F.name; } else m.items.push({id:F.id, kind:'expense', type:'fix', pay:'bill', once:true, name:F.name, amount:a});
-      if(alsoTpl && tpl){ tpl.amount=a; savePlan(); }
+      if(alsoTpl && tpl){ tpl.amount=a; delete tpl.yearly; savePlan(); }
       saveMonth(m); Sheet.close();
     }};
 }
 
+/* ---------- Abgleich-Muster (Lohn, Rückstellungskonto, Reservenkonto) ----------
+   Normalfall mit einem Tipp: erwarteten Betrag zeigen, «Betrag bestätigen».
+   Ausnahme: «Anderen Betrag eingeben» öffnet das Eingabefeld (Progressive Disclosure). */
+function expectBlock(lead, label, amount, sub){
+  return '<p class="lead">'+lead+'</p><div class="expect"><span class="k">'+label+'</span><span class="big">'+chf(amount)+'</span>'+(sub?'<span class="s">'+sub+'</span>':'')+'</div>';
+}
+function confirmButtons(){
+  return '<button class="btn wide" data-act="rcConfirm">Betrag bestätigen</button>'
+    +'<button class="btn plain wide" style="margin-top:10px" data-act="rcEdit">Anderen Betrag eingeben</button>';
+}
+function diffText(d, more, less, warnBoth){ return d===0 ? '<span class="pos">Stimmt mit dem erwarteten Betrag überein.</span>' : '<span class="'+(warnBoth?'warnc':(d<0?'negc':'pos'))+'">'+chf(Math.abs(d))+' '+(d<0?less:more)+'</span>'; }
+
 /* ---------- Monat starten: Schritte ---------- */
 function salarySheet(m){
   const inc=m.items.filter(i=>i.kind==='income');
-  const F={raw:{}}; inc.forEach(it=>F.raw[it.id]=fmtNum(it.amount));
-  return {title:'Lohn '+mName(m.key), done:'Bestätigen', F,
+  const F={raw:{}, mode:'confirm'}; inc.forEach(it=>F.raw[it.id]=fmtNum(it.amount));
+  const expected=r2(inc.reduce((a,it)=>a+monthly(it),0));
+  return {title:'Lohn '+mName(m.key), F,
     body(){
+      if(F.mode==='confirm'){
+        const sub = inc.length>1 ? inc.map(it=>esc(it.name)+' '+chf(it.amount)).join(' · ') : '';
+        return expectBlock('Vergleiche mit dem Eingang auf deinem Konto.', 'So viel sollte eingegangen sein', expected, sub)+confirmButtons();
+      }
       let h='<div class="list">'+inc.map(it=>{ const tpl=state.plan.items.find(x=>x.id===it.id);
-        return '<label class="field"><span>'+esc(it.name)+(tpl?' · Standard '+chf(monthly(tpl)):'')+'</span><div class="amt"><b>CHF</b><input data-f="'+it.id+'" data-amt="1" inputmode="decimal" value="'+esc(F.raw[it.id])+'" autocomplete="off"></div></label>'; }).join('')
+        return '<label class="field"><span>'+esc(it.name)+(tpl?' · üblich '+chf(monthly(tpl)):'')+'</span><div class="amt"><b>CHF</b><input data-f="'+it.id+'" data-amt="1" inputmode="decimal" value="'+esc(F.raw[it.id])+'" autocomplete="off"></div></label>'; }).join('')
         +(inc.length?'':'<div class="empty">Keine Einnahmen in der Vorlage.</div>')+'</div>';
-      h+='<div class="list" style="margin-top:12px"><div class="calc"><span>Übertrag aus '+mName(mAdd(m.key,-1))+'</span><span class="v">'+chf(m.carryIn)+'</span></div>'
+      h+='<div class="list" style="margin-top:12px"><div class="calc"><span>Übertrag aus dem '+mName(mAdd(m.key,-1))+'</span><span class="v">'+chf(m.carryIn)+'</span></div>'
         +'<div class="calc"><span>Zum Verteilen</span><span class="v" data-out="total"></span></div></div>';
-      h+='<p class="hint">Weicht der Lohn ab, zum Beispiel wegen Bonus oder höheren Abzügen? Trag den Betrag ein, der wirklich eingegangen ist.</p>'+errBox(F);
-      return h;
+      return h+errBox(F)+'<button class="btn wide" style="margin-top:16px" data-act="rcSave">Sichern</button>';
     },
-    update(){ let s=+m.carryIn||0; for(const it of inc){ const v=parseAmt(F.raw[it.id]); if(v>0) s+=v; } out('total', chf(s)); },
-    onDone(){
+    update(){ if(F.mode!=='edit') return; let s=+m.carryIn||0; for(const it of inc){ const v=parseAmt(F.raw[it.id]); if(v>0) s+=v; } out('total', chf(s)); },
+    confirm(){ m.start.salary=true; saveMonth(m); Sheet.close(); },
+    save(){
       for(const it of inc){ const v=parseAmt(F.raw[it.id]); if(v===null || !(v>=0)){ F.err='Bitte prüfe den Betrag bei «'+it.name+'».'; return Sheet.refresh(); } }
       inc.forEach(it=>{ it.amount=parseAmt(F.raw[it.id]); });
       m.start.salary=true; saveMonth(m); Sheet.close();
     }};
 }
 function billsSheet(m){
-  return {title:'Rechnungen '+mName(m.key), done:'Fertig', cancel:'Schliessen',
+  return {title:'Rechnungen '+mName(m.key), cancel:'Schliessen',
     body(){
-      const b=m.bills||[];
-      let h = b.length ? '<div class="list">'+b.map(x=>billRow(x,m.id)).join('')+'</div>' : '<div class="list"><div class="empty">In '+mName(m.key)+' sind keine Rechnungen fällig.</div></div>';
-      h+='<p class="hint">Tippe eine Rechnung an, wenn du sie bezahlt hast. Offene Rechnungen bleiben auf dem Rückstellungskonto und erscheinen in Today.</p>';
+      const b=m.bills||[], open=b.filter(x=>!x.paid);
+      if(!b.length) return '<div class="list"><div class="empty">Im '+mName(m.key)+' sind keine Rechnungen fällig.</div></div>'
+        +'<button class="btn wide" style="margin-top:16px" data-act="billsDone" data-id="'+m.id+'">Schritt abschliessen</button>';
+      let h='<div class="list">'+b.map(x=>billRow(x,m.id)).join('')+'</div>';
+      if(open.length){
+        h+='<button class="btn wide" style="margin-top:16px" data-act="billsAllPaid" data-id="'+m.id+'">Alle als bezahlt markieren</button>'
+          +'<button class="btn plain wide" style="margin-top:10px" data-act="billsDone" data-id="'+m.id+'">Mit '+open.length+' offenen fortfahren</button>'
+          +'<p class="hint">Hast du nur einzelne bezahlt, tippe sie in der Liste an. Offene Rechnungen bleiben auf dem Rückstellungskonto und erscheinen in Today.</p>';
+      } else h+='<button class="btn wide" style="margin-top:16px" data-act="billsDone" data-id="'+m.id+'">Schritt abschliessen</button>';
       return h;
-    },
-    onDone(){ m.start.bills=true; saveMonth(m); Sheet.close(); }};
+    }};
 }
 function provisionSheet(m){
-  const F={raw:{}, ist:m.start.provision?m.start.provision.ist:null};
-  return {title:'Rückstellungskonto', done:'Sichern', F,
+  const soll=provisionSoll(m), prev=m.start.provision;
+  const F={raw:{}, mode: prev && r2(prev.ist-prev.soll)!==0 ? 'edit' : 'confirm', ist: prev?prev.ist:null};
+  const open=(m.bills||[]).filter(b=>!b.paid);
+  const how='Angesparte Anteile aller Rückstellungen nach der Einzahlung für den '+mName(m.key)
+    +(open.length?', plus '+open.length+' offene Rechnung'+(open.length>1?'en':'')+' ('+chf(open.reduce((a,b)=>a+b.amount,0))+')':'')+'.';
+  return {title:'Rückstellungskonto', F,
     body(){
-      const soll=provisionSoll(m);
-      let h='<div class="list"><div class="calc"><span>Soll</span><span class="v">'+chf(soll)+'</span></div>'+fAmt(F,'ist','Ist laut E-Banking')+'<div class="calc"><span>Differenz</span><span class="v" data-out="diff">–</span></div></div>';
-      const open=(m.bills||[]).filter(b=>!b.paid);
-      h+='<p class="hint">Soll = angesparte Anteile aller Rückstellungen nach der Einzahlung für '+mName(m.key)+(open.length?', plus '+open.length+' offene Rechnung'+(open.length>1?'en':'')+' ('+chf(open.reduce((a,b)=>a+b.amount,0))+')':'')+'.</p>';
-      return h+errBox(F);
+      if(F.mode==='confirm') return expectBlock('Vergleiche mit deinem E-Banking.', 'So viel sollte drauf sein', soll)
+        +confirmButtons()+'<details class="how"><summary>Wie wird das berechnet?</summary><p>'+how+'</p></details>';
+      return '<div class="list"><div class="calc"><span>Sollte drauf sein</span><span class="v">'+chf(soll)+'</span></div>'+fAmt(F,'ist','Stand laut E-Banking')
+        +'<div class="result" data-out="res"></div></div>'+errBox(F)
+        +'<button class="btn wide" style="margin-top:16px" data-act="rcSave" data-out-btn="1">Sichern</button>';
     },
-    update(){ const v=amtVal(F,'ist'); if(v===null||Number.isNaN(v)) return out('diff','–'); const d=r2(v-provisionSoll(m)); out('diff', d===0?'<span class="pos">stimmt</span>':'<span class="negc">'+chf(d,true)+'</span>'); },
-    async onDone(){
+    update(){
+      if(F.mode!=='edit') return;
+      const v=amtVal(F,'ist'), btn=$('#layer [data-out-btn]');
+      if(v===null||Number.isNaN(v)){ out('res',''); if(btn) btn.textContent='Sichern'; return; }
+      const d=r2(v-soll);
+      out('res', diffText(d,'mehr als erwartet.','weniger als erwartet.',true)+(d!==0?'<span class="hint" style="display:block;margin:4px 0 0;font-weight:400">Prüf, ob eine Rechnung oder Einzahlung fehlt.</span>':''));
+      if(btn) btn.textContent = d===0 ? 'Sichern' : 'Mit Abweichung fortfahren';
+    },
+    confirm(){ m.start.provision={soll, ist:soll}; saveMonth(m); Sheet.close(); },
+    save(){
       const v=amtVal(F,'ist'); if(v===null || Number.isNaN(v)){ F.err='Bitte gib den Kontostand ein.'; return Sheet.refresh(); }
-      const soll=provisionSoll(m), d=r2(v-soll);
-      if(d!==0){
-        const c=await ask('Rückstellungskonto stimmt nicht', 'Differenz '+chf(d,true)+'. Prüf zuerst, ob eine Rechnung oder Einzahlung fehlt. Trotzdem fortfahren?', [{v:'no',label:'Nochmals prüfen'},{v:'yes',label:'Trotzdem fortfahren',style:'plain'}]);
-        if(c!=='yes') return;
-      }
       m.start.provision={soll, ist:v}; saveMonth(m); Sheet.close();
     }};
 }
 function successSheet(m){
-  return {title:mLabel(m.key), done:'Fertig', cancel:'Schliessen', onDone(){ Sheet.close(); },
+  return {title:mLabel(m.key), noCancel:true, done:'Fertig', onDone(){ Sheet.close(); },
     body(){ return '<div class="success"><div class="ring">'+ic('check')+'</div><h2>'+mName(m.key)+' läuft</h2><p>Jeder Franken hat seine Aufgabe. Übrig: CHF 0.00</p></div>'
-      +'<button class="btn wide" style="margin-top:20px" data-act="goToday">Zu Today</button>'; }};
+      +'<button class="btn wide" style="margin-top:20px" data-act="goToday">Today öffnen</button>'; }};
 }
 
 /* ---------- Monatsabschluss: Schritte ---------- */
@@ -913,11 +991,12 @@ function restSheet(m){
   const F={raw:{}}; fl.forEach(it=>{ if(prev[it.id]!=null) F.raw[it.id]=fmtNum(prev[it.id]); });
   return {title:'Restbeträge', done:'Sichern', F,
     body(){
-      let h='<div class="list">'+fl.map(it=>'<label class="row"><span class="main"><span class="t">'+esc(it.name)+'</span><span class="s">Budget '+chf(monthly(it))+'</span></span>'
+      let h='<p class="lead">Wie viel ist von jedem Budget übrig? Leer heisst CHF 0.00.</p>';
+      h+='<div class="list">'+fl.map(it=>'<label class="row"><span class="main"><span class="t">'+esc(it.name)+'</span><span class="s">Budget '+chf(monthly(it))+'</span></span>'
         +'<span class="amt"><b>CHF</b><input class="inline-amt" data-f="'+it.id+'" data-amt="1" inputmode="decimal" value="'+esc(F.raw[it.id]||'')+'" placeholder="0.00" autocomplete="off"></span></label>').join('')
         +(fl.length?'':'<div class="empty">Keine flexiblen Budgets in diesem Monat.</div>')+'</div>';
       h+='<div class="list" style="margin-top:12px"><div class="calc"><span>Übertrag in den '+mName(mAdd(m.key,1))+'</span><span class="v" data-out="total"></span></div></div>';
-      h+='<p class="hint">Wie viel ist von jedem Budget übrig? Leer heisst CHF 0.00. Überschreitungen erfasst du nicht hier, sie zeigen sich beim Reservenkonto.</p>';
+      h+='<p class="hint">Hat ein Budget nicht gereicht, trägst du hier CHF 0.00 ein. Den Rest hältst du beim Reservenkonto fest.</p>';
       return h+errBox(F);
     },
     update(){ let s=0; fl.forEach(it=>{ const v=parseAmt(F.raw[it.id]); if(v>0) s+=v; }); out('total', chf(s)); },
@@ -930,51 +1009,77 @@ function restSheet(m){
       m.close.rest=rest; saveMonth(m); Sheet.close();
     }};
 }
+function reserveSummary(res){
+  if(!res) return ''; if(res.skip) return 'Übersprungen';
+  const d=r2(res.ist-res.soll);
+  if(d===0) return 'Stand bestätigt';
+  if(d>0) return chf(d)+' mehr als erwartet';
+  return chf(-d)+' entnommen'+(res.alloc&&res.alloc.length?' · '+res.alloc.map(a=>esc(a.to)).join(', '):'');
+}
 function reserveSheet(m){
   const r=reserveItem(m.items), prev=m.close.reserve;
-  const F={raw:{}, ist:prev&&prev.ist!=null?prev.ist:null, alloc:prev&&prev.alloc?prev.alloc.map(a=>({to:a.to, raw:fmtNum(a.amount)})):[]};
-  const targets=flexItems(m.items).map(i=>i.name).concat(m.items.filter(i=>i.kind==='expense'&&i.type!=='flex').map(i=>i.name), ['Sonstiges']);
   if(!r) return {title:'Reservenkonto', done:'Überspringen', body(){ return '<div class="list"><div class="empty">In der Vorlage ist kein Sparkonto als Reservenkonto markiert.</div></div><p class="hint">Du kannst den Schritt überspringen oder in der Budgetvorlage ein Reservenkonto festlegen.</p>'; },
     onDone(){ m.close.reserve={skip:true, ist:null, soll:null, alloc:[]}; saveMonth(m); Sheet.close(); }};
-  const soll=reserveSoll(m);
+  const soll=reserveSoll(m), last=lastReserveIst(m);
+  const targets=flexItems(m.items).map(i=>i.name).concat(['Sonstiges']);
+  const F={raw:{}, mode: prev && !prev.skip && r2(prev.ist-prev.soll)!==0 ? 'edit' : 'confirm', ist: prev&&prev.ist!=null?prev.ist:null, pick:null, split:false, alloc:[]};
+  if(prev && prev.alloc && prev.alloc.length){
+    if(prev.alloc.length===1) F.pick=prev.alloc[0].to;
+    else { F.split=true; F.alloc=prev.alloc.map(a=>({to:a.to, raw:fmtNum(a.amount)})); }
+  }
   const diffOf=()=>{ const v=amtVal(F,'ist'); return v===null||Number.isNaN(v)?null:r2(v-soll); };
   const allocSum=()=>r2(F.alloc.reduce((a,x)=>{ const v=parseAmt(x.raw); return a+(v>0?v:0); },0));
-  return {title:'Reservenkonto', done:'Sichern', F,
+  return {title:'Reservenkonto prüfen', F,
     body(){
-      let h='<div class="list"><div class="calc"><span>Letzter Stand</span><span class="v">'+chf(lastReserveIst(m))+'</span></div>'
-        +'<div class="calc"><span>Einzahlung '+mName(m.key)+'</span><span class="v">'+chf(monthly(r))+'</span></div>'
-        +'<div class="calc"><span><b>Soll</b></span><span class="v">'+chf(soll)+'</span></div>'+fAmt(F,'ist','Ist laut E-Banking')
-        +'<div class="calc"><span>Differenz</span><span class="v" data-out="diff">–</span></div></div>';
+      if(F.mode==='confirm') return expectBlock('Vergleiche mit deinem E-Banking.', 'So viel sollte drauf sein', soll, 'Letzter Stand '+chf(last)+' + Einzahlung '+chf(monthly(r)))
+        +confirmButtons()+'<details class="how"><summary>Wozu dieser Schritt?</summary><p>Hat ein flexibles Budget nicht gereicht, hast du Geld vom Reservenkonto genommen. Dann ist weniger drauf als erwartet, und du hältst fest, wofür.</p></details>';
+      let h='<div class="list"><div class="calc"><span>Sollte drauf sein</span><span class="v">'+chf(soll)+'</span></div>'+fAmt(F,'ist','Stand laut E-Banking')
+        +'<div class="result" data-out="res"></div></div>';
       const d=diffOf();
       if(d!==null && d<0){
-        h+='<div class="sec-title">Differenz zuordnen<small data-out="left"></small></div><div class="list">';
-        h+=F.alloc.map((a,i)=>'<div class="row"><select data-alloc="to" data-i="'+i+'" class="inline-amt" style="flex:1;width:auto;text-align:left">'+targets.map(t=>'<option'+(a.to===t?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'
-          +'<span class="amt"><b>CHF</b><input class="inline-amt" data-alloc="raw" data-i="'+i+'" inputmode="decimal" value="'+esc(a.raw||'')+'" placeholder="0.00" autocomplete="off"></span>'
-          +'<button class="hbtn" data-act="allocDel" data-i="'+i+'" aria-label="Zeile entfernen">✕</button></div>').join('');
-        h+=addRow('allocAdd','','Zuordnung hinzufügen')+'</div>';
-        h+='<p class="hint">Wofür wurde mehr ausgegeben als budgetiert? Das hilft später bei den Trends.</p>';
-      } else if(d!==null && d>0) h+='<p class="hint">Mehr als erwartet, zum Beispiel durch Zins. Der Betrag bleibt auf dem Reservenkonto.</p>';
-      return h+errBox(F);
+        if(!F.split){
+          h+='<div class="sec-title">Welches Budget hat nicht gereicht?</div><div class="list"><div class="chips" role="radiogroup">'
+            +targets.map(t=>'<button class="chipbtn" role="radio" aria-checked="'+(F.pick===t)+'" data-act="rsPick" data-v="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div></div>'
+            +'<button class="link" data-act="rsSplit">Auf mehrere aufteilen</button>';
+        } else {
+          h+='<div class="sec-title">Aufteilen<small data-out="left"></small></div><div class="list">';
+          h+=F.alloc.map((a,i)=>'<div class="row"><select data-alloc="to" data-i="'+i+'" class="inline-amt" style="flex:1;width:auto;text-align:left" aria-label="Budget">'+targets.map(t=>'<option'+(a.to===t?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'
+            +'<span class="amt"><b>CHF</b><input class="inline-amt" data-alloc="raw" data-i="'+i+'" inputmode="decimal" value="'+esc(a.raw||'')+'" placeholder="0.00" autocomplete="off" aria-label="Betrag"></span>'
+            +'<button class="hbtn" data-act="allocDel" data-i="'+i+'" aria-label="Zeile entfernen">✕</button></div>').join('');
+          h+=addRow('allocAdd','','Budget hinzufügen')+'</div><button class="link" data-act="rsSplit">Nur ein Budget wählen</button>';
+        }
+      }
+      return h+errBox(F)+'<button class="btn wide" style="margin-top:16px" data-act="rcSave">Sichern</button>';
     },
     update(){
+      if(F.mode!=='edit') return;
       const d=diffOf();
-      out('diff', d===null?'–':d===0?'<span class="pos">stimmt</span>':'<span class="'+(d<0?'negc':'pos')+'">'+chf(d,true)+'</span>');
-      if(d!==null && d<0){ const left=r2(-d-allocSum()); out('left', left===0?'<span class="pos">vollständig</span>':'offen '+chf(left)); }
+      out('res', d===null ? '' : diffText(d, 'mehr als erwartet, zum Beispiel durch Zins.', 'weniger als erwartet. So viel wurde entnommen.'));
+      if(d!==null && d<0 && F.split){ const left=r2(-d-allocSum()); out('left', left===0?'<span class="pos">vollständig</span>':'noch '+chf(left)); }
     },
     onInput(el){
-      if(el.dataset.alloc){ const a=F.alloc[+el.dataset.i]; if(a){ a[el.dataset.alloc]=el.value; if(el.dataset.alloc==='raw') a.auto=false; } this.update(); return true; }
-      if(el.dataset.f==='ist'){ const before=diffOf(); F.raw.ist=el.value; const after=diffOf();
-        if((before!==null&&before<0)!==(after!==null&&after<0)){ if(after!==null&&after<0&&!F.alloc.length) F.alloc.push({to:targets[0], raw:fmtNum(-after), auto:true}); const pos=el.selectionStart; Sheet.refresh(); const n=$('#layer input[data-f="ist"]'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } }
-        else { if(after!==null&&after<0&&F.alloc.length===1&&F.alloc[0].auto){ F.alloc[0].raw=fmtNum(-after); const ai=$('#layer input[data-alloc="raw"][data-i="0"]'); if(ai) ai.value=F.alloc[0].raw; } this.update(); } return true; }
+      if(el.dataset.alloc){ const a=F.alloc[+el.dataset.i]; if(a) a[el.dataset.alloc]=el.value; this.update(); return true; }
+      if(el.dataset.f==='ist'){
+        const before=diffOf(); F.raw.ist=el.value; const after=diffOf();
+        if((before!==null&&before<0)!==(after!==null&&after<0)){ const pos=el.selectionStart; Sheet.refresh(); const n=$('#layer input[data-f="ist"]'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } }
+        else this.update();
+        return true;
+      }
       return false;
     },
-    onDone(){
+    confirm(){ m.close.reserve={soll, ist:soll, alloc:[]}; saveMonth(m); Sheet.close(); },
+    save(){
       const v=amtVal(F,'ist'); if(v===null||Number.isNaN(v)){ F.err='Bitte gib den Kontostand ein.'; return Sheet.refresh(); }
       const d=r2(v-soll); let alloc=[];
       if(d<0){
-        for(const a of F.alloc){ const x=parseAmt(a.raw); if(a.raw && (Number.isNaN(x)||x<0)){ F.err='Bitte prüfe die Beträge bei der Zuordnung.'; return Sheet.refresh(); } if(x>0) alloc.push({to:a.to, amount:x}); }
-        const left=r2(-d-alloc.reduce((s,a)=>s+a.amount,0));
-        if(left!==0){ F.err=left>0?'Ordne noch '+chf(left)+' zu.':'Du hast '+chf(-left)+' zu viel zugeordnet.'; return Sheet.refresh(); }
+        if(!F.split){
+          if(!F.pick){ F.err='Wähle, welches Budget nicht gereicht hat.'; return Sheet.refresh(); }
+          alloc=[{to:F.pick, amount:-d}];
+        } else {
+          for(const a of F.alloc){ const x=parseAmt(a.raw); if(a.raw && (Number.isNaN(x)||x<0)){ F.err='Bitte prüfe die Beträge.'; return Sheet.refresh(); } if(x>0) alloc.push({to:a.to, amount:x}); }
+          const left=r2(-d-alloc.reduce((s,a)=>s+a.amount,0));
+          if(left!==0){ F.err=left>0?'Verteile noch '+chf(left)+'.':'Du hast '+chf(-left)+' zu viel verteilt.'; return Sheet.refresh(); }
+        }
       }
       m.close.reserve={soll, ist:v, alloc}; saveMonth(m); Sheet.close();
     }};
@@ -1042,6 +1147,15 @@ const ACT = {
     toast(mName(m.key)+' abgeschlossen. Jetzt '+mName(nk)+' starten.');
   },
   allocAdd(){ const v=Sheet.top(); if(!v||!v.F) return; v.F.alloc.push({to:'Sonstiges', raw:''}); Sheet.refresh(); },
+  rcConfirm(){ const v=Sheet.top(); if(v&&v.confirm) v.confirm(); },
+  rcEdit(){ const v=Sheet.top(); if(!v||!v.F) return; v.F.mode='edit'; Sheet.refresh(); const i=$('#layer input'); if(i){ i.focus(); try{ i.select(); }catch(e){} } },
+  rcSave(){ const v=Sheet.top(); if(v&&v.save) v.save(); },
+  billsAllPaid(el){ const m=monthById(el.dataset.id); if(!m) return; (m.bills||[]).forEach(b=>{ b.paid=true; }); m.start.bills=true; saveMonth(m); Sheet.close(); },
+  billsDone(el){ const m=monthById(el.dataset.id); if(!m) return; m.start.bills=true; saveMonth(m); Sheet.close(); },
+  rsPick(el){ const v=Sheet.top(); if(!v||!v.F) return; v.F.pick=el.dataset.v; v.F.err=null; Sheet.refresh(); },
+  rsSplit(){ const v=Sheet.top(); if(!v||!v.F) return; const F=v.F; F.split=!F.split; F.err=null;
+    if(F.split && !F.alloc.length){ const ist=parseAmt(F.raw.ist!=null?F.raw.ist:F.ist); const tgt=F.pick||'Sonstiges'; F.alloc=[{to:tgt, raw:''}]; }
+    Sheet.refresh(); },
   allocDel(el){ const v=Sheet.top(); if(!v||!v.F) return; v.F.alloc.splice(+el.dataset.i,1); Sheet.refresh(); },
   fset(el){ const v=Sheet.top(); if(!v||!v.F) return; let val=el.dataset.v; if(el.dataset.f==='period') val=+val; if(el.dataset.f==='isReserve') val=(val==='true'); v.F[el.dataset.f]=val; v.F.err=null; Sheet.refresh(); },
   sheetBack(){ Sheet.pop(); },
@@ -1049,7 +1163,7 @@ const ACT = {
   sheetDone(){ const v=Sheet.top(); if(v&&v.onDone) v.onDone(); else Sheet.close(); },
   scrim(el,e){ if(e.target===el) Sheet.close(); },
   theme(el){ state.settings.theme=el.dataset.v; applyTheme(); saveSettings(); render(); },
-  changelog(){ Sheet.open({title:'Was ist neu', done:'Fertig', cancel:'Schliessen', onDone(){ Sheet.close(); }, body(){
+  changelog(){ Sheet.open({title:'Was ist neu', done:'Fertig', noCancel:true, onDone(){ Sheet.close(); }, body(){
     return CHANGELOG.map(c=>'<div class="sec-title">Version '+esc(c.v)+'<small>'+(c.date?fmtDate(new Date(c.date)):'in Arbeit')+'</small></div><div class="list">'+c.items.map(t=>'<div class="note">'+esc(t)+'</div>').join('')+'</div>').join(''); }}); },
   async logout(){ const c=await ask('Abmelden?', 'Deine Daten bleiben gespeichert.', [{v:'yes',label:'Abmelden',style:'danger'},{v:'no',label:'Abbrechen',style:'plain'}]); if(c!=='yes') return; await DB.logout(); location.reload(); }
 };
