@@ -24,7 +24,10 @@ Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
 | Bezahlung: Manuell / Automatisch | Wie eine Ausgabe bezahlt wird | Rechnung/Abo, «Ich zahle selbst», belastet |
 | Rechnungen bezahlen | Start-Schritt für manuelle Zahlungen | Rechnungen verbuchen |
 | Geld verteilen | Start-Schritt: Überweisungen vom Lohnkonto | Umbuchen, Transfers |
-| Lohnkonto | Konto, auf dem der Lohn eingeht | Hauptkonto (ist nur ein Beispielname) |
+| Funktion | Lohnkonto, Rückstellungskonto oder Reservenkonto, zeigt auf genau ein Konto | Rolle, Typ |
+| Lohnkonto | Funktion: Hier geht der Lohn ein, von hier wird verteilt | Hauptkonto (ist nur ein Beispielname) |
+| Konto | Frei benanntes Konto oder Unterkonto | Topf, Kasse |
+| Zielbetrag · Aktueller Stand | Felder eines Kontos | Sparziel-Saldo, Startsaldo |
 | Bezahlen aus | Quelle einer ausserordentlichen Rechnung | Finanzieren über, Belasten |
 | Neu einplanen | Rechnung aus dem Lohn bezahlen und beim Planen verteilen | Budgetieren |
 | Vom <Konto> holen | Verrechnung ist grösser als die Überweisung | Rückbuchung |

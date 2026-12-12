@@ -37,10 +37,10 @@ window.BB_CONFIG = { supabaseUrl: 'https://demo.invalid', supabaseKey: 'demo' };
   function I(id,kind,name,o){ var it={id:id, kind:kind, name:name}; for(var k in o) it[k]=o[k]; return it; }
   function accounts(){
     return [
-      {id:'a_haupt', name:'Hauptkonto', salary:true},
-      {id:'a_rueck', name:'Rückstellungskonto'},
-      {id:'a_reserve', name:'Reservenkonto'},
-      {id:'a_ferien', name:'Ferien'},
+      {id:'a_haupt', name:'Hauptkonto'},
+      {id:'a_rueck', name:'Rückstellungen'},
+      {id:'a_reserve', name:'Notgroschen', target:10000, balance:4200},
+      {id:'a_ferien', name:'Ferien', target:3000},
       {id:'a_revolut', name:'Revolut'},
       {id:'a_3a', name:'Säule 3a'}
     ];
@@ -53,17 +53,17 @@ window.BB_CONFIG = { supabaseUrl: 'https://demo.invalid', supabaseKey: 'demo' };
       I('handy','expense','Handy',{type:'fix', amount:35, pay:'auto', account:'a_haupt'}),
       I('oev','expense','ÖV-Abo',{type:'fix', amount:85, pay:'auto', account:'a_revolut'}),
       I('fitness','expense','Fitness',{type:'fix', amount:70, pay:'auto', account:'a_revolut'}),
-      I('steuern','expense','Steuern',{type:'reserve', total:3600, period:12, due:3, pay:'manual', account:'a_rueck'}),
-      I('auto','expense','Versicherung Auto',{type:'reserve', total:840, period:12, due:12, pay:'manual', account:'a_rueck'}),
-      I('strom','expense','Strom',{type:'reserve', total:330, period:3, due:12, pay:'manual', account:'a_rueck'}),
-      I('sky','expense','Jahresabo Sky',{type:'reserve', total:240, period:12, due:12, pay:'auto', account:'a_rueck'}),
-      I('serafe','expense','Serafe',{type:'reserve', total:336, period:12, due:1, pay:'manual', account:'a_rueck'}),
+      I('steuern','expense','Steuern',{type:'reserve', total:3600, period:12, due:3, pay:'manual'}),
+      I('auto','expense','Versicherung Auto',{type:'reserve', total:840, period:12, due:12, pay:'manual'}),
+      I('strom','expense','Strom',{type:'reserve', total:330, period:3, due:12, pay:'manual'}),
+      I('sky','expense','Jahresabo Sky',{type:'reserve', total:240, period:12, due:12, pay:'auto'}),
+      I('serafe','expense','Serafe',{type:'reserve', total:336, period:12, due:1, pay:'manual'}),
       I('essen','expense','Essen',{type:'flex', amount:700, account:'a_revolut'}),
       I('freizeit','expense','Freizeit',{type:'flex', amount:300, account:'a_revolut'}),
       I('kleidung','expense','Kleidung',{type:'flex', amount:120, account:'a_revolut'}),
       I('haushalt','expense','Haushalt',{type:'flex', amount:100, account:'a_revolut'}),
-      I('reserve','saving','Reservenkonto',{amount:200, target:5000, isReserve:true, balance:4200, account:'a_reserve'}),
-      I('ferien','saving','Ferien',{amount:250, target:3000, account:'a_ferien'}),
+      I('reserve','saving','Notgroschen',{amount:200, account:'a_reserve'}),
+      I('ferien','saving','Ferien',{amount:250, account:'a_ferien'}),
       I('3a','saving','Säule 3a',{amount:588, yearly:7056, account:'a_3a'}),
       I('generell','saving','Generell',{amount:754, account:'a_haupt'})
     ];
@@ -105,14 +105,14 @@ window.BB_CONFIG = { supabaseUrl: 'https://demo.invalid', supabaseKey: 'demo' };
       if(i<3){
         b.forEach(function(x){ x.paid=true; });
         var h=hist[i], soll=r2(ist+200);
-        mo.close={rest:h.rest, reserve:{soll:soll, ist:r2(soll+h.ist), alloc:h.alloc}};
+        mo.close={rest:h.rest, reserve:{account:'a_reserve', soll:soll, ist:r2(soll+h.ist), alloc:h.alloc}};
         mo.closedAt=Date.now()-(30*(3-i)+2)*86400000;
         ist=r2(soll+h.ist);
         carry=r2(Object.keys(h.rest).reduce(function(a,x){ return a+h.rest[x]; },0));
       }
       prevBills=b; months[mo.id]=mo;
     }
-    return {plans:{privat:{v:1, id:'privat', name:'Privat', ready:true, accountsSet:true, accounts:accounts(), items:planItems(), createdAt:Date.now()-120*86400000}}, months:months, settings:{v:1, payday:PAYDAY, theme:'system'}};
+    return {plans:{privat:{v:1, id:'privat', name:'Privat', ready:true, accountsSet:true, accounts:accounts(), roles:{salary:'a_haupt', provision:'a_rueck', reserve:'a_reserve'}, items:planItems(), createdAt:Date.now()-120*86400000}}, months:months, settings:{v:1, payday:PAYDAY, theme:'system'}};
   }
   function emptySeed(){ return {plans:{}, months:{}, settings:null}; }
 

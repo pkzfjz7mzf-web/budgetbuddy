@@ -350,7 +350,6 @@ function offset(it, m){ const P=+it.period||12; return (((m-(+it.due||1))%P)+P)%
 function isDue(it, m){ return it.kind==='expense' && it.type==='reserve' && offset(it,m)===0; }
 function dueMonths(it){ const P=+it.period||12, out=[]; for(let m=1;m<=12;m++) if(offset(it,m)===0) out.push(m); return out; }
 function dueText(it){ return dueMonths(it).map(m=>MONTHS[m-1].slice(0,3)).join(', '); }
-function reserveItem(items){ return items.find(it=>it.kind==='saving' && it.isReserve); }
 function flexItems(items){ return items.filter(it=>it.kind==='expense' && it.type==='flex'); }
 /* Rechnungen eines Monats: fällige Rückstellungen (manuell oder automatisch) und manuelle Fixkosten,
    dazu offene manuelle Rechnungen aus dem Vormonat. Automatische gelten als bezahlt und sind nur Hinweis. */
@@ -374,37 +373,53 @@ function provisionSoll(month){
   return r2(s);
 }
 function prevMonth(month){ return state.months[PLAN_ID+'-'+mAdd(month.key,-1)] || null; }
-/* Letzter bekannter Stand des Reservenkontos: Ist aus dem letzten Abschluss, sonst Startstand aus der Vorlage. */
+/* ---------- Konten und Funktionen ----------
+   Konten sind frei. Drei Funktionen zeigen auf je genau ein Konto (plan.roles):
+   Lohnkonto (Einnahmen, von hier wird verteilt), Rückstellungskonto (alle Rückstellungen), Reservenkonto (springt ein, wenn ein Budget nicht reicht). */
+const ROLES = [['salary','Lohnkonto'],['provision','Rückstellungskonto'],['reserve','Reservenkonto']];
+const ROLE_NAME = Object.fromEntries(ROLES);
+const ROLE_HINT = {salary:'Hier geht dein Lohn ein. Von hier verteilst du das Geld.', provision:'Alle Rückstellungen laufen über dieses Konto. Du prüfst es beim Monatsstart.', reserve:'Springt ein, wenn ein Budget nicht reicht. Du prüfst es beim Monatsabschluss.'};
+function accounts(){ return (state.plan && state.plan.accounts) || []; }
+function roles(){ return (state.plan && state.plan.roles) || {}; }
+function accById(id){ return accounts().find(a=>a.id===id) || null; }
+function roleAccount(r){ return accById(roles()[r]); }
+function roleOf(accId){ const r=roles(), hit=ROLES.find(([k])=>r[k]===accId); return hit ? hit[0] : null; }
+function salaryAccount(){ return roleAccount('salary'); }
+function reserveAccount(){ return roleAccount('reserve'); }
+function accName(id){ const a=accById(id); return a ? a.name : ''; }
+/* Rückstellungen laufen immer übers Rückstellungskonto, alle anderen Positionen über ihr eigenes Konto. */
+function itemAccount(it){ return (it.kind==='expense' && it.type==='reserve') ? roles().provision : it.account; }
+function accUsage(id){ return ((state.plan&&state.plan.items)||[]).filter(it=>itemAccount(it)===id).length; }
+function reserveDeposit(m){ const r=roles().reserve; return r2(m.items.filter(it=>it.kind==='saving' && it.account===r).reduce((a,it)=>a+monthly(it),0)); }
+/* Letzter bekannter Stand des Reservenkontos: aus dem letzten Abschluss mit diesem Konto, sonst «Aktueller Stand» des Kontos. */
 function lastReserveIst(month){
+  const acc=reserveAccount(); if(!acc) return 0;
   let k=mAdd(month.key,-1);
   for(let i=0;i<120;i++){
     const p=state.months[PLAN_ID+'-'+k];
     if(!p) break;
-    if(p.close && p.close.reserve && p.close.reserve.ist!=null) return +p.close.reserve.ist;
+    const res=p.close && p.close.reserve;
+    if(res && res.ist!=null && res.account===acc.id) return +res.ist;
     k=mAdd(k,-1);
   }
-  const r=reserveItem(month.items) || (state.plan && reserveItem(state.plan.items));
-  return r ? r2(+r.balance||0) : 0;
+  return r2(+acc.balance||0);
 }
-function reserveSoll(month){ const r=reserveItem(month.items); return r2(lastReserveIst(month) + (r?monthly(r):0) - extrasSum(month,'reserve')); }
-/* Konten und Überweisungen */
-function accounts(){ return (state.plan && state.plan.accounts) || []; }
-function salaryAccount(){ return accounts().find(a=>a.salary) || null; }
-function accName(id){ const a=accounts().find(x=>x.id===id); return a ? a.name : ''; }
-function accUsage(id){ return ((state.plan&&state.plan.items)||[]).filter(it=>it.account===id).length; }
+function reserveSoll(month){ return r2(lastReserveIst(month) + reserveDeposit(month) - extrasSum(month,'reserve')); }
 function suggestAccount(kind, type){
   const items=(state.plan&&state.plan.items)||[];
   for(let i=items.length-1;i>=0;i--){ const it=items[i]; if(it.kind===kind && it.type===type && it.account && accounts().some(a=>a.id===it.account)) return it.account; }
   const sal=salaryAccount(); if(sal && (kind==='income' || type==='fix')) return sal.id;
-  return accounts().length===1 ? accounts()[0].id : '';
+  if(kind==='saving' && roles().reserve) return roles().reserve;
+  return '';
 }
 /* Was vom Lohnkonto auf andere Konten überwiesen werden muss, pro Zielkonto zusammengezählt. */
 function transfersOf(m){
   const sal=salaryAccount(), groups={};
   for(const it of m.items){
-    if(it.kind==='income' || !it.account || (sal && it.account===sal.id)) continue;
+    const acc=itemAccount(it);
+    if(it.kind==='income' || !acc || (sal && acc===sal.id)) continue;
     const v=monthly(it); if(!(v>0)) continue;
-    const g = groups[it.account] || (groups[it.account]={account:it.account, name:accName(it.account)||'Unbekanntes Konto', amount:0, items:[]});
+    const g = groups[acc] || (groups[acc]={account:acc, name:accName(acc)||'Unbekanntes Konto', amount:0, items:[]});
     g.amount=r2(g.amount+v); g.items.push({name:it.name, amount:v});
   }
   for(const b of extras(m)){
@@ -420,7 +435,7 @@ function transfersOf(m){
 function extras(m, source){ return (m.bills||[]).filter(b=>b.src==='extra' && !b.from && (source==null || b.source===source)); }
 function extrasSum(m, source){ return r2(extras(m, source).reduce((a,b)=>a+(+b.amount||0),0)); }
 function sourceItem(m, source){
-  if(source==='reserve') return reserveItem(m.items) || null;
+  if(source==='reserve'){ const a=reserveAccount(); return a ? {id:'reserve', name:a.name, account:a.id} : null; }
   return m.items.find(it=>it.id===source) || null;
 }
 function sourceLabel(m, b){
@@ -439,8 +454,7 @@ function restTotal(month){ const rest=(month.close&&month.close.rest)||{}; retur
 function monthsSorted(){ return Object.values(state.months).filter(m=>m.plan===PLAN_ID).sort((a,b)=>a.key<b.key?1:-1); }
 function curMonth(){ return monthsSorted().filter(m=>m.status!=='closed').pop() || null; }
 function newMonth(key, carryIn, carriedBills){
-  const items=clone(state.plan.items).map(it=>{ delete it.balance; return it; });
-  const r=reserveItem(state.plan.items); if(r){ const ri=reserveItem(items); if(ri) ri.balance=r.balance; }
+  const items=clone(state.plan.items);
   return {v:1, id:PLAN_ID+'-'+key, plan:PLAN_ID, key, status:'draft', items, carryIn:r2(carryIn||0),
     bills:makeBills(items, key, carriedBills), start:{salary:false, bills:false, transfers:false, sent:{}, provision:null}, close:{rest:null, reserve:null}, createdAt:Date.now()};
 }
@@ -628,9 +642,9 @@ function posRow(it, opts){
     else if(it.type==='fix') sub=[PAY_LABEL[normPay(it.pay)]||'', accName(it.account)].filter(Boolean).join(' · ');
     else sub=accName(it.account)||'Flexibel';
     if(it.once) sub='Einmalig';
-  } else if(it.kind==='saving' && it.isReserve) sub=[it.name!=='Reservenkonto'?'Reservenkonto':'', it.target?'Ziel '+chf(it.target):''].filter(Boolean).join(' · ');
-  else if(it.kind==='saving' && it.target) sub='Ziel '+chf(it.target);
+  }
   if(it.kind!=='expense' && it.account && accName(it.account)!==it.name) sub=[sub, accName(it.account)].filter(Boolean).join(' · ');
+  if(it.kind==='saving' && accById(it.account) && +accById(it.account).target) sub=[sub, 'Ziel '+chf(accById(it.account).target)].filter(Boolean).join(' · ');
   if(it.yearly!=null && it.type!=='reserve') sub=[sub, chf(it.yearly)+' pro Jahr'].filter(Boolean).join(' · ');
   const tag = opts.edit ? 'button' : 'div';
   const attrs = opts.edit ? ' data-act="'+opts.edit+'" data-item="'+it.id+'"' : '';
@@ -746,8 +760,10 @@ function startBlocker(m, avail){
 function monthNotes(m){
   let h='';
   for(const b of (m.bills||[]).filter(isAuto)) h+='<div class="note">'+ic('repeat')+'<span><b>'+esc(b.name)+'</b>: '+chf(b.amount)+' wird automatisch bezahlt.</span></div>';
-  const r=reserveItem(m.items);
-  if(r && +r.target){ const last=lastReserveIst(m); if(last < +r.target) h+='<div class="note">'+ic('info')+'<span>Reservenkonto: '+chf(r.target-last)+' unter dem Ziel von '+chf(r.target)+'</span></div>'; }
+  const r=reserveAccount();
+  if(r && +r.target){ const last=lastReserveIst(m);
+    if(last < +r.target) h+='<div class="note">'+ic('info')+'<span>'+esc(r.name)+': '+chf(r.target-last)+' unter dem Ziel von '+chf(r.target)+'</span></div>';
+    else h+='<div class="note">'+ic('check')+'<span>'+esc(r.name)+' hat das Ziel von '+chf(r.target)+' erreicht.</span></div>'; }
   const p=prevMonth(m);
   const pr=p&&p.close&&p.close.reserve;
   if(pr && !pr.skip && r2(pr.ist-pr.soll)<0) h+='<div class="note">'+ic('warn')+'<span>Im '+mName(p.key)+' wurden '+chf(pr.soll-pr.ist)+' vom Reservenkonto entnommen'+(pr.alloc&&pr.alloc.length?' ('+pr.alloc.map(a=>esc(a.to)).join(', ')+')':'')+'.</span></div>';
@@ -757,7 +773,7 @@ function provSummary(p){ const d=r2(p.ist-p.soll); return d===0 ? 'Stand bestät
 function accountsHtml(m){
   return '<div class="sec-title">Erwartete Kontostände</div><div class="list">'
     + '<div class="calc"><span>Rückstellungskonto</span><span class="v">'+chf(provisionSoll(m))+'</span></div>'
-    + (reserveItem(m.items)?'<div class="calc"><span>Reservenkonto Ende '+mName(m.key)+'</span><span class="v">'+chf(reserveSoll(m))+'</span></div>':'')+'</div>';
+    + (reserveAccount()?'<div class="calc"><span>Reservenkonto Ende '+mName(m.key)+'</span><span class="v">'+chf(reserveSoll(m))+'</span></div>':'')+'</div>';
 }
 
 /* ---------- Vorlage (Hub) ---------- */
@@ -773,7 +789,6 @@ function viewTemplate(setup){
   if(setup){
     side+='<button class="btn wide" style="margin-top:16px" data-act="finishSetup"'+(avail===0&&items.length?'':' disabled')+'>Budgetplan fertigstellen</button>';
     if(avail!==0) side+='<p class="hint">Fertigstellen geht, sobald alles verteilt ist.</p>';
-    else if(!reserveItem(items)) side+='<p class="hint">Tipp: Markiere ein Sparkonto als Reservenkonto. Es wird beim Monatsabschluss abgeglichen.</p>';
   } else if(avail!==0) side+='<p class="hint">Die Vorlage geht nicht auf. Neue Monate starten dann mit '+chf(avail)+' zum Verteilen.</p>';
   return h+'<div class="grid2"><div>'+positionsHtml(items, {edit:'editTpl', manage:true})+'</div><div class="side">'+side+'</div></div>';
 }
@@ -786,7 +801,7 @@ function viewSettings(){
     +'<button class="row" data-act="openTemplate"><span class="main"><span class="t">Budgetvorlage</span><span class="s">Einnahmen, Ausgaben und Sparen für neue Monate</span></span>'+ic('right','chev')+'</button>'
     +'<label class="row"><span class="main"><span class="t">Lohntag</span><span class="s">Bestimmt, wann ein Monat abgeschlossen wird</span></span>'
     +'<select data-set="payday" class="inline-amt" style="width:auto">'+Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'"'+(payday()===i+1?' selected':'')+'>'+(i+1)+'.</option>').join('')+'</select></label></div>';
-  h+='<div class="sec-title">Konten</div>'+accountListHtml();
+  h+=rolesAndAccountsHtml();
   h+='<div class="sec-title">Darstellung</div><div class="list"><div class="row"><span class="main"><span class="t">Erscheinungsbild</span></span>'
     +'<div class="seg" style="width:260px">'+[['system','System'],['light','Hell'],['dark','Dunkel']].map(([v,l])=>'<button data-act="theme" data-v="'+v+'" aria-pressed="'+(st.theme===v)+'">'+l+'</button>').join('')+'</div></div></div>';
   h+='<div class="sec-title">Über</div><div class="list">'
@@ -796,17 +811,22 @@ function viewSettings(){
   return h;
 }
 
+function rolesAndAccountsHtml(){
+  return '<div class="sec-title">Funktionen</div><div class="list">'+ROLES.map(([r,l])=>{ const a=roleAccount(r);
+      return '<button class="row" data-act="roleEdit" data-role="'+r+'"><span class="main"><span class="t">'+l+'</span></span><span class="v muted">'+(a?esc(a.name):'Nicht festgelegt')+'</span>'+ic('right','chev')+'</button>'; }).join('')+'</div>'
+    +'<div class="sec-title">Konten</div>'+accountListHtml();
+}
 function accountListHtml(){
   const acc=accounts();
-  return '<div class="list">'+acc.map(a=>{ const n=accUsage(a.id);
-      const sub=[a.salary?'Lohnkonto':'', n?(n+(n===1?' Position':' Positionen')):''].filter(Boolean).join(' · ');
+  return '<div class="list">'+acc.map(a=>{ const n=accUsage(a.id), r=roleOf(a.id);
+      const sub=[r&&ROLE_NAME[r]!==a.name?ROLE_NAME[r]:'', +a.target?'Ziel '+chf(a.target):'', n?(n+(n===1?' Position':' Positionen')):''].filter(Boolean).join(' · ');
       return '<button class="row" data-act="accEdit" data-id="'+a.id+'"><span class="main"><span class="t">'+esc(a.name)+'</span>'+(sub?'<span class="s">'+sub+'</span>':'')+'</span>'+ic('right','chev')+'</button>'; }).join('')
     +addRow('accNew','','Konto hinzufügen')+'</div>';
 }
 function viewAccountsSetup(){
   const acc=accounts();
-  return '<div class="center"><h1 class="page-title">Deine Konten</h1><p class="page-sub">Erfasse die Konten, auf die du Geld verteilst. Ein Name genügt.</p>'
-    +accountListHtml()
+  return '<div class="center"><h1 class="page-title">Deine Konten</h1><p class="page-sub">Drei Konten sind schon vorbereitet. Benenne sie wie in deinem E-Banking und ergänze weitere.</p>'
+    +rolesAndAccountsHtml()
     +'<button class="btn wide" style="margin-top:16px" data-act="accSetupDone"'+(acc.length?'':' disabled')+'>Weiter</button></div>';
 }
 
@@ -911,7 +931,7 @@ function manageSheet(kind){
 }
 function itemSheet(kind, item){
   const now=mParse(keyForToday()).m;
-  const F = item ? Object.assign(clone(item), {raw:{}}) : {id:uid(), kind, name:'', amount:null, type:kind==='expense'?'fix':undefined, pay:null, period:12, due:now, total:null, target:null, isReserve:false, balance:null, raw:{}};
+  const F = item ? Object.assign(clone(item), {raw:{}}) : {id:uid(), kind, name:'', amount:null, type:kind==='expense'?'fix':undefined, pay:null, period:12, due:now, total:null, raw:{}};
   if(F.pay) F.pay=normPay(F.pay);
   if(!item) F.account=suggestAccount(kind, F.type);
   F.accountTouched=!!item;
@@ -928,14 +948,12 @@ function itemSheet(kind, item){
           h+='<label class="field"><span>'+(+F.period===12?'Fällig im':'Erstmals fällig im')+'</span><select data-f="due">'+MONTHS.map((n,i)=>'<option value="'+(i+1)+'"'+(+F.due===i+1?' selected':'')+'>'+n+'</option>').join('')+'</select></label>';
         } else h+=fPair(F, F.type==='flex');
         if(F.type!=='flex') h+=fPay(F);
-        h+=fAccount(F, kind);
+        if(F.type==='reserve'){ const pa=roleAccount('provision'); h+='<div class="field"><span>Konto</span><small class="fhint" style="font-size:15px;color:var(--fg)">Läuft über dein Rückstellungskonto'+(pa?' ('+esc(pa.name)+')':'')+'.</small></div>'; }
+        else h+=fAccount(F, kind);
       } else if(kind==='income'){
         h+=fPair(F,false)+fAccount(F, kind);
       } else {
         h+=fPair(F,false)+fAccount(F, kind);
-        h+=fAmt(F,'target','Zielbetrag (optional)');
-        h+=fSwitch('Als Reservenkonto verwenden','isReserve',F.isReserve);
-        if(F.isReserve) h+=fAmt(F,'balance','Aktueller Stand');
       }
       h+='</div>';
       if(kind==='expense' && F.type==='reserve') h+='<div class="list" style="margin-top:12px"><div class="calc"><span>Pro Monat zurücklegen</span><span class="v" data-out="perMonth"></span></div><div class="calc"><span>Fällig</span><span class="v" data-out="dueList"></span></div></div>';
@@ -943,7 +961,6 @@ function itemSheet(kind, item){
         const hints={fix:'Jeden Monat gleich, z. B. Miete oder Krankenkasse.', reserve:'Seltene Rechnungen. Du legst jeden Monat einen Teil aufs Rückstellungskonto.', flex:'Budget für Alltagsausgaben, z. B. Essen. Was übrig bleibt, geht in den nächsten Monat.'};
         h+='<p class="hint">'+hints[F.type]+'</p>';
       }
-      if(kind==='saving' && F.isReserve) h+='<p class="hint">Das Reservenkonto fängt Überschreitungen auf. Beim Monatsabschluss gleichst du es ab.</p>';
       h+=errBox(F);
       if(item) h+='<button class="btn danger wide" style="margin-top:24px" data-act="tplDelete" data-item="'+item.id+'">Löschen</button>';
       return h;
@@ -959,9 +976,10 @@ function itemSheet(kind, item){
       F.name=(F.name||'').trim();
       if(!F.name){ F.err='Bitte gib einen Namen ein.'; return Sheet.refresh(); }
       if(kind==='expense' && F.type!=='flex' && !F.pay){ F.err='Wähle, wie bezahlt wird.'; return Sheet.refresh(); }
-      if(accounts().length && !F.account){ F.err='Wähle ein Konto.'; return Sheet.refresh(); }
+      const needsAcc = !(kind==='expense' && F.type==='reserve');
+      if(needsAcc && accounts().length && !F.account){ F.err='Wähle ein Konto.'; return Sheet.refresh(); }
       const it={id:F.id, kind, name:F.name};
-      if(F.account) it.account=F.account;
+      if(needsAcc && F.account) it.account=F.account;
       if(kind==='expense'){
         it.type=F.type;
         if(F.type==='reserve'){ const t=amtVal(F,'total'); if(!(t>0)){ F.err='Bitte gib den Gesamtbetrag ein.'; return Sheet.refresh(); } it.total=t; it.period=+F.period; it.due=+F.due; }
@@ -969,13 +987,8 @@ function itemSheet(kind, item){
         if(F.type!=='flex') it.pay=F.pay;
       } else {
         const pv=pairValue(F); if(!pv){ F.err='Bitte gib einen gültigen Betrag ein.'; return Sheet.refresh(); } Object.assign(it,pv);
-        if(kind==='saving'){
-          const tg=amtVal(F,'target'); if(Number.isNaN(tg)){ F.err='Der Zielbetrag ist ungültig.'; return Sheet.refresh(); } if(tg) it.target=tg;
-          if(F.isReserve){ it.isReserve=true; const b=amtVal(F,'balance'); if(Number.isNaN(b)){ F.err='Der aktuelle Stand ist ungültig.'; return Sheet.refresh(); } it.balance=b||0; }
-        }
       }
       const items=state.plan.items;
-      if(it.isReserve) items.forEach(x=>{ if(x.id!==it.id && x.isReserve) delete x.isReserve; });
       const i=items.findIndex(x=>x.id===it.id);
       if(i>=0) items[i]=it; else items.push(it);
       savePlan(); Sheet.pop();
@@ -1104,7 +1117,7 @@ function provisionSheet(m){
 function billSheet(m, bill){
   const isNew=!bill;
   const F = bill ? {name:bill.name, amount:bill.amount, source:bill.source, raw:{}} : {name:'', amount:null, source:null, raw:{}};
-  const r=reserveItem(m.items);
+  const r=reserveAccount();
   const opts=[].concat(r?[['reserve', r.name]]:[], flexItems(m.items).map(it=>[it.id, it.name]), m.status==='draft'?[['plan','Neu einplanen']]:[]);
   const netFor=src=> (!isNew && bill.source===src) ? !!bill.netted : canNet(m, src);
   const hintFor=()=>{
@@ -1170,20 +1183,36 @@ function transfersSheet(m){
 }
 function accountSheet(acc){
   const isNew=!acc;
-  const F = acc ? Object.assign(clone(acc), {raw:{}}) : {id:uid(), name:'', salary:!accounts().some(a=>a.salary), raw:{}};
+  const F = acc ? Object.assign(clone(acc), {raw:{}}) : {id:uid(), name:'', raw:{}};
+  const role = acc ? roleOf(acc.id) : null;
   return {title:isNew?'Neues Konto':acc.name, done:'Sichern', F,
     body(){
-      let h='<div class="list">'+fText(F,'name','Name','z. B. Hauptkonto')+fSwitch('Lohnkonto','salary',F.salary)+'</div>'
-        +'<p class="hint">Hier geht dein Lohn ein. Was hier bleibt, musst du nicht überweisen.</p>'+errBox(F);
+      let h='<div class="list">'+fText(F,'name','Name','z. B. Revolut')+fAmt(F,'target','Zielbetrag (optional)')+fAmt(F,'balance','Aktueller Stand')+'</div>'
+        +(role?'<p class="hint">'+ROLE_NAME[role]+': '+ROLE_HINT[role]+'</p>':'')+errBox(F);
       if(!isNew) h+='<button class="btn danger wide" style="margin-top:24px" data-act="accDelete" data-id="'+F.id+'">Löschen</button>';
       return h;
     },
     onDone(){
       F.name=(F.name||'').trim(); if(!F.name){ F.err='Bitte gib einen Namen ein.'; return Sheet.refresh(); }
       const list=state.plan.accounts=state.plan.accounts||[];
-      const a={id:F.id, name:F.name}; if(F.salary){ a.salary=true; list.forEach(x=>{ if(x.id!==a.id) delete x.salary; }); }
+      const tg=amtVal(F,'target'), bal=amtVal(F,'balance');
+      if(Number.isNaN(tg) || (tg!==null && tg<0)){ F.err='Der Zielbetrag ist ungültig.'; return Sheet.refresh(); }
+      if(Number.isNaN(bal)){ F.err='Der aktuelle Stand ist ungültig.'; return Sheet.refresh(); }
+      const a={id:F.id, name:F.name}; if(tg) a.target=tg; if(bal!==null) a.balance=bal;
       const i=list.findIndex(x=>x.id===a.id); if(i>=0) list[i]=a; else list.push(a);
       savePlan(); Sheet.pop();
+    }};
+}
+/* Funktion einem Konto zuordnen (iOS-Muster «Standardaccount»): Auswahlliste mit Haken. */
+function roleSheet(role){
+  return {title:ROLE_NAME[role], done:'Fertig', noCancel:true, onDone(){ Sheet.close(); },
+    body(){
+      const cur=roles()[role];
+      return '<p class="lead">'+ROLE_HINT[role]+'</p><div class="list" role="radiogroup" aria-label="'+ROLE_NAME[role]+'">'+accounts().map(a=>{
+          const other=roleOf(a.id), taken = other && other!==role;
+          return '<button class="row opt" role="radio" aria-checked="'+(cur===a.id)+'" data-act="roleSet" data-role="'+role+'" data-id="'+a.id+'"'+(taken?' disabled':'')+'>'
+            +'<span class="main"><span class="t">'+esc(a.name)+'</span>'+(taken?'<span class="s">Ist schon dein '+ROLE_NAME[other]+'</span>':'')+'</span>'+(cur===a.id?ic('check','tick'):'')+'</button>'; }).join('')
+        +addRow('accNew','','Konto hinzufügen')+'</div>';
     }};
 }
 function successSheet(m){
@@ -1224,8 +1253,8 @@ function reserveSummary(res){
   return chf(-d)+' entnommen'+(res.alloc&&res.alloc.length?' · '+res.alloc.map(a=>esc(a.to)).join(', '):'');
 }
 function reserveSheet(m){
-  const r=reserveItem(m.items), prev=m.close.reserve;
-  if(!r) return {title:'Reservenkonto', done:'Überspringen', body(){ return '<div class="list"><div class="empty">In der Vorlage ist kein Sparkonto als Reservenkonto markiert.</div></div><p class="hint">Du kannst den Schritt überspringen oder in der Budgetvorlage ein Reservenkonto festlegen.</p>'; },
+  const r=reserveAccount(), prev=m.close.reserve;
+  if(!r) return {title:'Reservenkonto', done:'Überspringen', body(){ return '<div class="list"><div class="empty">Kein Konto als Reservenkonto festgelegt.</div></div><p class="hint">Du kannst den Schritt überspringen oder unter Settings › Funktionen ein Reservenkonto festlegen.</p>'; },
     onDone(){ m.close.reserve={skip:true, ist:null, soll:null, alloc:[]}; saveMonth(m); Sheet.close(); }};
   const soll=reserveSoll(m), last=lastReserveIst(m);
   const targets=flexItems(m.items).map(i=>i.name).concat(['Sonstiges']);
@@ -1238,7 +1267,7 @@ function reserveSheet(m){
   const allocSum=()=>r2(F.alloc.reduce((a,x)=>{ const v=parseAmt(x.raw); return a+(v>0?v:0); },0));
   return {title:'Reservenkonto prüfen', F,
     body(){
-      if(F.mode==='confirm') return expectBlock('Vergleiche mit deinem E-Banking.', 'So viel sollte drauf sein', soll, 'Letzter Stand '+chf(last)+' + Einzahlung '+chf(monthly(r))+extras(m,'reserve').map(b=>' − '+esc(b.name)+' '+chf(b.amount)).join(''))
+      if(F.mode==='confirm') return expectBlock('Vergleiche mit deinem E-Banking.', 'So viel sollte drauf sein', soll, 'Letzter Stand '+chf(last)+' + Einzahlung '+chf(reserveDeposit(m))+extras(m,'reserve').map(b=>' − '+esc(b.name)+' '+chf(b.amount)).join(''))
         +confirmButtons()+'<details class="how"><summary>Wozu dieser Schritt?</summary><p>Hat ein flexibles Budget nicht gereicht, hast du Geld vom Reservenkonto genommen. Dann ist weniger drauf als erwartet, und du hältst fest, wofür.</p></details>';
       let h='<div class="list"><div class="calc"><span>Sollte drauf sein</span><span class="v">'+chf(soll)+'</span></div>'+fAmt(F,'ist','Stand laut E-Banking')
         +'<div class="result" data-out="res"></div></div>';
@@ -1274,7 +1303,7 @@ function reserveSheet(m){
       }
       return false;
     },
-    confirm(){ m.close.reserve={soll, ist:soll, alloc:[]}; saveMonth(m); Sheet.close(); },
+    confirm(){ m.close.reserve={account:r.id, soll, ist:soll, alloc:[]}; saveMonth(m); Sheet.close(); },
     save(){
       const v=amtVal(F,'ist'); if(v===null||Number.isNaN(v)){ F.err='Bitte gib den Kontostand ein.'; return Sheet.refresh(); }
       const d=r2(v-soll); let alloc=[];
@@ -1288,7 +1317,7 @@ function reserveSheet(m){
           if(left!==0){ F.err=left>0?'Verteile noch '+chf(left)+'.':'Du hast '+chf(-left)+' zu viel verteilt.'; return Sheet.refresh(); }
         }
       }
-      m.close.reserve={soll, ist:v, alloc}; saveMonth(m); Sheet.close();
+      m.close.reserve={account:r.id, soll, ist:v, alloc}; saveMonth(m); Sheet.close();
     }};
 }
 
@@ -1310,7 +1339,7 @@ const ACT = {
     document.body.appendChild(p);
   },
   closePop(){ closePop(); },
-  createPlan(){ const n=($('#wName').value||'').trim()||'Privat'; state.plan={v:1, id:PLAN_ID, name:n, ready:false, accountsSet:false, accounts:[], items:[], createdAt:Date.now()}; savePlan(); render(); },
+  createPlan(){ const n=($('#wName').value||'').trim()||'Privat'; state.plan={v:1, id:PLAN_ID, name:n, ready:false, accountsSet:false, accounts:[{id:'a_salary', name:'Lohnkonto'},{id:'a_provision', name:'Rückstellungskonto'},{id:'a_reserve', name:'Reservenkonto'}], roles:{salary:'a_salary', provision:'a_provision', reserve:'a_reserve'}, items:[], createdAt:Date.now()}; savePlan(); render(); },
   finishSetup(){
     if(available(state.plan.items,0)!==0) return;
     state.plan.ready=true; savePlan();
@@ -1348,8 +1377,12 @@ const ACT = {
   sentDone(el){ const m=monthById(el.dataset.id); if(!m) return; m.start.transfers=true; saveMonth(m); Sheet.close(); },
   accNew(){ if(Sheet.top()) Sheet.push(accountSheet(null)); else Sheet.open(accountSheet(null)); },
   accEdit(el){ const a=accounts().find(x=>x.id===el.dataset.id); if(a) Sheet.open(accountSheet(a)); },
+  roleEdit(el){ Sheet.open(roleSheet(el.dataset.role)); },
+  roleSet(el){ const r=el.dataset.role; state.plan.roles=Object.assign({}, roles(), {[r]:el.dataset.id}); savePlan(); Sheet.refresh(); },
   async accDelete(el){
     const a=accounts().find(x=>x.id===el.dataset.id); if(!a) return;
+    const role=roleOf(a.id);
+    if(role){ const v=Sheet.top(); if(v&&v.F){ v.F.err='«'+a.name+'» ist dein '+ROLE_NAME[role]+'. Wähle dafür zuerst ein anderes Konto unter Funktionen.'; Sheet.refresh(); } return; }
     const n=accUsage(a.id);
     if(n){ const v=Sheet.top(); if(v&&v.F){ v.F.err='«'+a.name+'» wird von '+n+(n===1?' Position':' Positionen')+' genutzt. Wähle dort zuerst ein anderes Konto.'; Sheet.refresh(); } return; }
     const c=await ask('«'+a.name+'» löschen?', '', [{v:'yes',label:'Löschen',style:'danger'},{v:'no',label:'Abbrechen',style:'plain'}]); if(c!=='yes') return;
@@ -1432,11 +1465,32 @@ window.addEventListener('online', ()=>{ if(DB.pending.size) DB.flush(); });
 /* Ältere Daten lesbar halten: fehlende Felder ergänzen, alte Zahlungsarten übersetzen. */
 function normalize(){
   const p=state.plan;
-  if(p){ p.accounts=p.accounts||[]; (p.items||[]).forEach(it=>{ if(it.pay) it.pay=normPay(it.pay); }); }
+  if(p){
+    p.accounts=p.accounts||[]; p.items=p.items||[];
+    p.items.forEach(it=>{ if(it.pay) it.pay=normPay(it.pay); });
+    if(!p.roles){
+      /* Umstellung auf Funktionen: Lohnkonto-Schalter, Reservenkonto-Schalter an einer Sparposition, Konto der Rückstellungen. */
+      const roles={}, mk=(id,name)=>{ if(!p.accounts.some(a=>a.id===id)) p.accounts.push({id, name}); return id; };
+      const sal=p.accounts.find(a=>a.salary); roles.salary = sal ? sal.id : mk('a_salary','Lohnkonto');
+      const ri=p.items.find(it=>it.kind==='saving' && it.isReserve);
+      if(ri && ri.account && ri.account!==roles.salary) roles.reserve=ri.account;
+      else { roles.reserve=mk('a_reserve','Reservenkonto'); if(ri) ri.account=roles.reserve; }
+      const cnt={}; p.items.filter(it=>it.kind==='expense' && it.type==='reserve' && it.account).forEach(it=>{ cnt[it.account]=(cnt[it.account]||0)+1; });
+      const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+      roles.provision = (top && top!==roles.salary && top!==roles.reserve) ? top : mk('a_provision','Rückstellungskonto');
+      const racc=p.accounts.find(a=>a.id===roles.reserve);
+      if(ri && racc){ if(ri.target && !racc.target) racc.target=ri.target; if(ri.balance!=null && racc.balance==null) racc.balance=ri.balance; }
+      p.items.forEach(it=>{ if(it.kind==='saving' && it.target && it.account){ const a=p.accounts.find(x=>x.id===it.account); if(a && !a.target) a.target=it.target; } });
+      p.roles=roles;
+    }
+    p.accounts.forEach(a=>{ delete a.salary; });
+    p.items.forEach(it=>{ delete it.isReserve; if(it.kind==='saving'){ delete it.target; delete it.balance; } if(it.kind==='expense' && it.type==='reserve') delete it.account; });
+  }
   Object.values(state.months).forEach(m=>{
     (m.items||[]).forEach(it=>{ if(it.pay) it.pay=normPay(it.pay); });
     (m.bills||[]).forEach(b=>{ b.pay=normPay(b.pay)||'manual'; if(!b.src) b.src='reserve'; });
     m.start=m.start||{}; m.start.sent=m.start.sent||{};
+    if(m.close && m.close.reserve && !m.close.reserve.account && p && p.roles) m.close.reserve.account=p.roles.reserve;
     if(m.status!=='draft' && m.start.transfers==null) m.start.transfers=true;
   });
 }

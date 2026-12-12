@@ -20,6 +20,8 @@ Aarons persönliche Budget-Web-App (Zero-Based Budgeting mit Rückstellungen, Mo
 - Ein Monat läuft von Lohntag zu Lohntag (Standard 25.). «Dezember» wird um den Lohntag im November gestartet und um den Lohntag im Dezember abgeschlossen.
 - **Start = planen und bezahlen:** Lohn bestätigen, Rechnungen bezahlen, Rückstellungskonto abgleichen (Pflicht, bei Differenz Rückfrage). Starten nur, wenn CHF 0.00 zu verteilen ist.
 - **Abschluss = aufnehmen:** Restbeträge der flexiblen Budgets erfassen (= Übertrag in den nächsten Monat, darf ≠ 0 sein), Reservenkonto abgleichen und eine Fehldifferenz zuordnen. Danach wird der Monat eingefroren und der nächste als Entwurf angelegt.
+- **Konten und Funktionen:** Konten sind frei (`plan.accounts`). Drei Funktionen zeigen auf je genau ein Konto (`plan.roles`: salary, provision, reserve): Lohnkonto, Rückstellungskonto, Reservenkonto. Bei neuer Einrichtung sind drei Konten vorbereitet. Ein Konto mit Funktion lässt sich erst löschen, wenn die Funktion woanders liegt. Ein Konto trägt höchstens eine Funktion. Das Reservenkonto kann wandern (z. B. vom Notgroschen zu einer Freizeit-Reserve).
+- Rückstellungen laufen immer übers Rückstellungskonto (kein Konto pro Position). Zielbetrag und aktueller Stand gehören zum Konto, nicht zur Sparposition. Einzahlung aufs Reservenkonto = Summe der Sparpositionen mit diesem Konto.
 - Rückstellung: Gesamtbetrag ÷ Rhythmus (3, 6, 12 Monate) pro Monat. Soll des Rückstellungskontos = Σ Anteil × Monate seit letzter Fälligkeit + offene Rechnungen.
 - Reservenkonto-Soll = letzter Ist-Stand (aus dem letzten Abschluss, sonst Startstand aus der Vorlage) + Einzahlung des Monats.
 - Flexible Budgets werden nie negativ; Überschreitungen zeigen sich beim Reservenkonto.
@@ -69,6 +71,7 @@ Gilt für jeden sichtbaren Text. Festgelegte Begriffe stehen in `docs/WORDING.md
 - Rollback: alten Stand der App-Dateien holen und als neuen Commit «Rollback auf Version x» nach `main` pushen. Kein Force-Push.
 
 ## Technische Hinweise
+- **Vor jedem Build Syntax prüfen:** Skript aus `index.html` nach `/tmp/app.js` ziehen und `node --check` laufen lassen. Ein Syntaxfehler legt sonst die ganze App lahm.
 - Service Worker: `index.html` und `config.js` network-first, `icons/` und `vendor/` cache-first. Bei Änderungen an gecachten Dateien `CACHE` in `sw.js` hochzählen.
 - Systemschrift (SF Pro auf Apple-Geräten), keine eigenen Schriften.
 - Testumgebung: `tools/preview-mock.js` ersetzt `config.js` und Supabase. Startzustände «Mit Verlauf» (3 abgeschlossene Monate, aktueller Monat läuft) und «Neu einrichten» (leer).
