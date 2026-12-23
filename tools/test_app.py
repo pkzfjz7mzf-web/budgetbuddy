@@ -79,8 +79,6 @@ with sync_playwright() as p:
     # Export
     j=json.loads(pg.evaluate("()=>__bb.exportJsonText()"))
     ok('Export JSON enthält Vorlage und Monate', j.get('app')=='BudgetBuddy' and j['plan']['id']=='privat' and len(j['months'])>=1)
-    csv=pg.evaluate("()=>__bb.exportCsvText()")
-    ok('Export CSV mit BOM, Semikolon und Positionen', csv.startswith('\ufeffMonat;Status;Gruppe') and ';Essen;700.00;Revolut' in csv)
     # Geteilte Adresse: nur eigene Schlüssel
     ls=pg.evaluate("()=>Object.keys(localStorage)")
     ok('localStorage: nur budgetbuddy.…, gymlog.… unberührt '+str(sorted(ls)), all(k.startswith(('budgetbuddy.','mock.','gymlog.')) for k in ls) and 'gymlog.ui' in ls)

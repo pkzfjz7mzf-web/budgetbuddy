@@ -19,7 +19,7 @@ Von Aaron am 04.12.2026 freigegeben.
 | 6 | Monatsabschluss | Restbeträge erfassen → Reservenkonto abgleichen, Differenz zuordnen → abschliessen; Liste der vergangenen Monate |
 | 7 | Frontend-Iteration | Aaron testet und kommentiert im Artefakt, bis das Frontend stimmt |
 | 8 | Backend | `supabase-setup.sql` (Tabellen `plans`, `months`, `settings`, RLS), E-Mail-Login, Speichern |
-| 9 | Absicherung | Offline-Start und Zwischenspeicher, CSV-Export, `keepalive.yml`, `tools/test_app.py` |
+| 9 | Absicherung | Offline-Start und Zwischenspeicher, Export (JSON), `keepalive.yml`, `tools/test_app.py` |
 | 10 | Release 1.0 | Nach Aarons Freigabe: Fast-Forward `test` → `main`, Pages prüfen |
 
 ## Später (nicht in 1.0)

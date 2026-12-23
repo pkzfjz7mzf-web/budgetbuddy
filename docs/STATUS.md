@@ -16,7 +16,7 @@
 - [x] 6 Monatsabschluss
 - [ ] 7 Frontend-Iteration mit Aaron ← **hier** (Test 5 publiziert, warte auf Aarons Feedback)
 - [ ] 8 Backend (Supabase-Schema, Login)
-- [ ] 9 Absicherung (Offline, CSV-Export, Keepalive, test_app.py)
+- [ ] 9 Absicherung (Offline, Export (JSON), Keepalive, test_app.py)
 - [ ] 10 Release 1.0
 
 ## Runde 1 → Test 2 (Aarons Kommentare vom 04./06.12.)
@@ -61,8 +61,8 @@
 - Supabase im geteilten Projekt mit dem Gym-Logbuch: Tabellen `bb_plans`, `bb_months`, `bb_settings` mit RLS (`supabase-setup.sql`).
 - Neun Regeln für geteiltes Projekt und geteilte Adresse umgesetzt und in `CLAUDE.md` festgehalten.
 - Offline: Warteschlange und letzter Stand im Gerät, Nachreichen bei Verbindung.
-- Settings › Daten: Sicherung als JSON, Monate als CSV.
+- Settings › Daten: Sicherung als JSON. CSV-Export auf Aarons Entscheid entfernt (JSON ist vollständig).
 - «Was ist neu» erscheint einmal pro Gerät, sobald eine Version ein Datum hat.
 - `tools/test_app.py`: 23 Prüfungen, alle OK.
-- Ohne Vorab-Freigabe entstandene Texte (Aaron prüft): «Daten», «Sicherung exportieren», «Alle Daten als JSON-Datei», «Monate als CSV exportieren», «Zum Öffnen in Excel», «Im Gratis-Tarif macht Supabase keine Backups. Exportiere deshalb regelmässig.», «Ohne Verbindung: letzter gespeicherter Stand».
+- Ohne Vorab-Freigabe entstandene Texte (Aaron prüft): «Daten», «Sicherung exportieren», «Alle Daten als JSON-Datei», «Im Gratis-Tarif macht Supabase keine Backups. Exportiere deshalb regelmässig.», «Ohne Verbindung: letzter gespeicherter Stand».
 - Offen für Live: Repository `budgetbuddy` (noch nicht erreichbar), SQL im Supabase ausführen, Aarons Freigabe, GitHub Pages einschalten.

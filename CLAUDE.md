@@ -27,7 +27,7 @@ Beide Apps laufen unter `pkzfjz7mzf-web.github.io` (Gym: `/gym-logbuch/`, Budget
 6. **Datenbank:** nur Objekte mit Präfix `bb_` anlegen, ändern oder löschen, auch Views und Funktionen. Zum Gym-Logbuch gehören: Tabellen sessions, settings, exercises, heartbeat, Views v_einheiten und v_saetze, Funktion keepalive. Keine Befehle, die das ganze Schema public treffen (drop schema, «on all tables in schema public»).
 7. **RLS** auf jeder `bb_`-Tabelle, Zugriff nur auf eigene Zeilen (user_id = auth.uid()).
 8. **Kein eigener Keepalive:** Das Gym-Logbuch pingt das Projekt täglich.
-9. **Keine automatischen Backups** im Gratis-Tarif: Export in Settings › Daten (JSON-Sicherung, CSV).
+9. **Keine automatischen Backups** im Gratis-Tarif: Sicherung über Settings › Daten › «Sicherung exportieren» (JSON mit allen Daten). Bewusst kein CSV-Export (Entscheid 23.12.2026, Abweichung von der Gym-Vorlage): JSON ist vollständig und wieder einlesbar.
 `tools/test_app.py` prüft die Punkte 1, 3, 4, 5 und 6 automatisch.
 
 ## Fachliche Regeln (Stand 2.3 der User Flows)
@@ -40,6 +40,9 @@ Beide Apps laufen unter `pkzfjz7mzf-web.github.io` (Gym: `/gym-logbuch/`, Budget
 - Reservenkonto-Soll = letzter Ist-Stand (aus dem letzten Abschluss, sonst Startstand aus der Vorlage) + Einzahlung des Monats.
 - Flexible Budgets werden nie negativ; Überschreitungen zeigen sich beim Reservenkonto.
 - Änderung einer Position im Monat: Rückfrage «Nur diesen Monat» oder «Auch für künftige Monate». Rückstellungen nur in der Vorlage änderbar.
+
+## Nichts ungefragt bauen
+Keine Funktion, keinen Bildschirm und keinen Text bauen, den Aaron nicht verlangt hat oder der nicht in der Vorlage steht. Eigene Ideen zuerst als Vorschlag mit Begründung zeigen und erst nach Aarons OK bauen. Vor einer Aussage, ob etwas eine Anforderung ist, die Vorlage und `docs/PLAN.md` nachlesen.
 
 ## UX-Regeln (mit Aaron festgelegt am 06.12.2026, für die ganze App)
 - **Normalfall mit einem Tipp.** Kontostände und Lohn: erwarteten Betrag gross zeigen, Hauptbutton «Betrag bestätigen», darunter «Anderen Betrag eingeben». Erst dann erscheint das Eingabefeld (Progressive Disclosure). Vorbild: Abgleich in YNAB.
@@ -90,5 +93,5 @@ Gilt für jeden sichtbaren Text. Festgelegte Begriffe stehen in `docs/WORDING.md
 - Systemschrift (SF Pro auf Apple-Geräten), keine eigenen Schriften.
 - Testumgebung: `tools/preview-mock.js` ersetzt `config.js` und Supabase. Startzustände «Mit Verlauf» (3 abgeschlossene Monate, aktueller Monat läuft) und «Neu einrichten» (leer).
 - Aus der Session nicht erreichbar: supabase.co und github.io. Pages-Einstellungen per API gesperrt: Aaron Schritt für Schritt anleiten.
-- In der Testumgebung nicht prüfbar: echtes Supabase, Offline-Betrieb, CSV-Export, Home-Bildschirm.
+- In der Testumgebung nicht prüfbar: echtes Supabase, Offline-Betrieb, Export, Home-Bildschirm.
 - Repository `pkzfjz7mzf-web/budgetbuddy` hat Aaron selbst angelegt; die Session kann keine Repositories erstellen.
