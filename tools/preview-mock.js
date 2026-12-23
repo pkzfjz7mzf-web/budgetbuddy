@@ -124,7 +124,7 @@ window.BB_CONFIG = { supabaseUrl: 'https://demo.invalid', supabaseKey: 'demo' };
 
   window.__resetDemo=function(mode){
     lsSet(MODE_KEY, mode==='empty'?'empty':'history');
-    [DB_KEY,'budgetbuddy.ui','budgetbuddy.auth'].forEach(lsDel);
+    [DB_KEY,'budgetbuddy.ui','budgetbuddy.auth','budgetbuddy.pending','budgetbuddy.cache'].forEach(lsDel);
     location.reload();
   };
 
@@ -135,13 +135,14 @@ window.BB_CONFIG = { supabaseUrl: 'https://demo.invalid', supabaseKey: 'demo' };
       upsert:function(row){ this._op='upsert'; this._row=row; return this; },
       then:function(a,b){ var self=this; return new Promise(function(r){ setTimeout(function(){ r(self._exec()); }, 60); }).then(a,b); },
       _exec:function(){
-        if(t==='plans'||t==='months'){
-          var tab=store[t];
+        var key=t.replace(/^bb_/,'');
+        if(key==='plans'||key==='months'){
+          var tab=store[key];
           if(this._op==='select') return {data:Object.keys(tab).map(function(id){ return {id:id, data:tab[id]}; }), error:null};
           if(this._op==='upsert'){ tab[this._row.id]=this._row.data; save(); return {data:null, error:null}; }
           if(this._op==='delete'){ delete tab[this._eq]; save(); return {data:null, error:null}; }
         }
-        if(t==='settings'){
+        if(key==='settings'){
           if(this._op==='select') return {data:store.settings?{data:store.settings}:null, error:null};
           if(this._op==='upsert'){ store.settings=this._row.data; save(); return {data:null, error:null}; }
         }

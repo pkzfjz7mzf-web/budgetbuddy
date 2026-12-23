@@ -462,6 +462,10 @@ function newMonth(key, carryIn, carriedBills){
 /* ---------- Daten: Supabase, Zwischenspeicher im Browser ---------- */
 const CFG = window.BB_CONFIG || {};
 const AUTH_KEY='budgetbuddy.auth', UI_KEY='budgetbuddy.ui';
+/* Geteiltes Supabase-Projekt mit dem Gym-Logbuch: BudgetBuddy nutzt nur Objekte mit Präfix bb_. */
+const T = {plans:'bb_plans', months:'bb_months', settings:'bb_settings'};
+/* Im Gerät (nur Schlüssel mit «budgetbuddy.»): noch nicht gespeicherte Änderungen und der zuletzt geladene Stand für den Start ohne Netz. */
+const PENDING_KEY='budgetbuddy.pending', CACHE_KEY='budgetbuddy.cache', SEEN_KEY='budgetbuddy.seenVersion';
 const DB = {
   sb:null, uid:null, pending:new Map(), timer:null, err:null, busy:false,
   configured(){ return !!(CFG.supabaseUrl && CFG.supabaseKey && window.supabase); },
@@ -473,29 +477,41 @@ const DB = {
     this.uid = data.session.user.id; return 'ok';
   },
   async login(email, password){ const {data, error}=await this.sb.auth.signInWithPassword({email, password}); if(error) throw error; this.uid=data.user.id; },
-  async logout(){ try{ await this.flush(); await this.sb.auth.signOut(); }catch(e){} },
+  /* scope local: nur diese Sitzung beenden, nicht die des Gym-Logbuchs (gleiches Konto). */
+  async logout(){ try{ await this.flush(); await this.sb.auth.signOut({scope:'local'}); }catch(e){} lsSet(CACHE_KEY,''); lsSet(PENDING_KEY,''); },
   async pull(){
     const [p,m,s] = await Promise.all([
-      this.sb.from('plans').select('id,data'),
-      this.sb.from('months').select('id,data'),
-      this.sb.from('settings').select('data').maybeSingle()
+      this.sb.from(T.plans).select('id,data'),
+      this.sb.from(T.months).select('id,data'),
+      this.sb.from(T.settings).select('data').maybeSingle()
     ]);
     const e=p.error||m.error||s.error; if(e) throw e;
     return {plans:p.data||[], months:m.data||[], settings:s.data?s.data.data:null};
   },
   put(table, id, doc){
     this.pending.set(table+':'+id, {table, id, doc:clone(doc)});
+    this.savePending(); this.saveCache();
     clearTimeout(this.timer); this.timer=setTimeout(()=>this.flush(), 300); renderSync();
   },
+  savePending(){ lsSet(PENDING_KEY, JSON.stringify({uid:this.uid, jobs:[...this.pending.values()]})); },
+  loadPending(){
+    try{ const p=JSON.parse(lsGet(PENDING_KEY)||'null'); if(p && p.uid===this.uid) p.jobs.forEach(j=>this.pending.set(j.table+':'+j.id, j)); }catch(e){}
+  },
+  saveCache(){
+    if(!state.ready) return;
+    lsSet(CACHE_KEY, JSON.stringify({uid:this.uid, plan:state.plan, months:state.months, settings:state.settings}));
+  },
+  loadCache(){ try{ const c=JSON.parse(lsGet(CACHE_KEY)||'null'); return c && c.uid===this.uid ? c : null; }catch(e){ return null; } },
   async flush(){
     if(this.busy) return; this.busy=true;
     try{
       for(const [k,j] of [...this.pending]){
         const at=new Date().toISOString(); let res;
-        if(j.table==='settings') res=await this.sb.from('settings').upsert({user_id:this.uid, data:j.doc, updated_at:at}, {onConflict:'user_id'});
-        else res=await this.sb.from(j.table).upsert({id:j.id, user_id:this.uid, data:j.doc, updated_at:at});
+        if(j.table==='settings') res=await this.sb.from(T.settings).upsert({user_id:this.uid, data:j.doc, updated_at:at}, {onConflict:'user_id'});
+        else res=await this.sb.from(T[j.table]).upsert({id:j.id, user_id:this.uid, data:j.doc, updated_at:at}, {onConflict:'user_id,id'});
         if(res.error) throw res.error;
         if(this.pending.get(k)===j) this.pending.delete(k);
+        this.savePending();
       }
       this.err=null;
     }catch(e){ this.err=e; clearTimeout(this.timer); this.timer=setTimeout(()=>this.flush(), 5000); }
@@ -804,6 +820,10 @@ function viewSettings(){
   h+=rolesAndAccountsHtml();
   h+='<div class="sec-title">Darstellung</div><div class="list"><div class="row"><span class="main"><span class="t">Erscheinungsbild</span></span>'
     +'<div class="seg" style="width:260px">'+[['system','System'],['light','Hell'],['dark','Dunkel']].map(([v,l])=>'<button data-act="theme" data-v="'+v+'" aria-pressed="'+(st.theme===v)+'">'+l+'</button>').join('')+'</div></div></div>';
+  h+='<div class="sec-title">Daten</div><div class="list">'
+    +'<button class="row" data-act="exportJson"><span class="main"><span class="t">Sicherung exportieren</span><span class="s">Alle Daten als JSON-Datei</span></span>'+ic('right','chev')+'</button>'
+    +'<button class="row" data-act="exportCsv"><span class="main"><span class="t">Monate als CSV exportieren</span><span class="s">Zum Öffnen in Excel</span></span>'+ic('right','chev')+'</button></div>'
+    +'<p class="hint">Im Gratis-Tarif macht Supabase keine Backups. Exportiere deshalb regelmässig.</p>';
   h+='<div class="sec-title">Über</div><div class="list">'
     +'<div class="row"><span class="main"><span class="t">Version</span></span><span class="v muted">'+esc(verLabel())+'</span></div>'
     +'<button class="row" data-act="changelog"><span class="main"><span class="t">Was ist neu</span></span>'+ic('right','chev')+'</button></div>';
@@ -1321,6 +1341,31 @@ function reserveSheet(m){
     }};
 }
 
+/* ---------- Export ---------- */
+function exportJsonText(){
+  return JSON.stringify({app:'BudgetBuddy', version:APP_VERSION, exportedAt:new Date().toISOString(), plan:state.plan, months:state.months, settings:state.settings}, null, 2);
+}
+function csvCell(v){ const t=String(v==null?'':v); return /[";\n]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t; }
+/* Eine Zeile pro Position und Monat. Semikolon und Punkt als Dezimaltrenner, mit BOM: öffnet sauber in Excel (de-CH). */
+function exportCsvText(){
+  const rows=[['Monat','Status','Gruppe','Typ','Name','Betrag pro Monat','Konto']];
+  monthsSorted().slice().reverse().forEach(m=>{
+    if(m.carryIn) rows.push([m.key, statusText(m), 'Einnahmen', '', 'Übertrag', r2(m.carryIn).toFixed(2), '']);
+    m.items.forEach(it=>rows.push([m.key, statusText(m), KIND_TITLE[it.kind]||'', it.type?TYPE_LABEL[it.type]:'', it.name, monthly(it).toFixed(2), accName(itemAccount(it))]));
+  });
+  return '\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
+}
+async function offerFile(name, mime, text){
+  const blob=new Blob([text], {type:mime});
+  try{
+    const file=new File([blob], name, {type:mime});
+    if(navigator.canShare && navigator.canShare({files:[file]}) && navigator.maxTouchPoints>1){ await navigator.share({files:[file], title:name}); return; }
+  }catch(e){ if(e && e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function stamp(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
 /* ---------- Aktionen ---------- */
 function monthById(id){ return state.months[id]; }
 const ACT = {
@@ -1426,6 +1471,8 @@ const ACT = {
   sheetClose(){ Sheet.close(); },
   sheetDone(){ const v=Sheet.top(); if(v&&v.onDone) v.onDone(); else Sheet.close(); },
   scrim(el,e){ if(e.target===el) Sheet.close(); },
+  exportJson(){ offerFile('BudgetBuddy Sicherung '+stamp()+'.json', 'application/json', exportJsonText()); },
+  exportCsv(){ offerFile('BudgetBuddy Monate '+stamp()+'.csv', 'text/csv', exportCsvText()); },
   theme(el){ state.settings.theme=el.dataset.v; applyTheme(); saveSettings(); render(); },
   changelog(){ Sheet.open({title:'Was ist neu', done:'Fertig', noCancel:true, onDone(){ Sheet.close(); }, body(){
     return CHANGELOG.map(c=>'<div class="sec-title">Version '+esc(c.v)+'<small>'+(c.date?fmtDate(new Date(c.date)):'in Arbeit')+'</small></div><div class="list">'+c.items.map(t=>'<div class="note">'+esc(t)+'</div>').join('')+'</div>').join(''); }}); },
@@ -1496,16 +1543,33 @@ function normalize(){
 }
 async function loadData(){
   $('#main').innerHTML='<div class="center"><p class="page-sub">Lädt …</p></div>';
+  DB.loadPending();
+  let plan=null, months={}, settings=null, fromCache=false;
   try{
     const d=await DB.pull();
     const p=d.plans.find(x=>x.id===PLAN_ID) || d.plans[0];
-    state.plan = p ? p.data : null;
-    state.months={}; d.months.forEach(r=>{ state.months[r.id]=r.data; });
-    state.settings=Object.assign(clone(DEFAULT_SETTINGS), d.settings||{});
-    normalize(); applyTheme(); state.ready=true; render();
+    plan = p ? p.data : null;
+    d.months.forEach(r=>{ months[r.id]=r.data; });
+    settings=d.settings;
   }catch(e){
-    $('#main').innerHTML='<div class="center"><h1 class="page-title">Keine Verbindung</h1><p class="page-sub">Die Daten konnten nicht geladen werden.</p><button class="btn" onclick="loadData()">Nochmals versuchen</button></div>';
+    const c=DB.loadCache();
+    if(!c){ $('#main').innerHTML='<div class="center"><h1 class="page-title">Keine Verbindung</h1><p class="page-sub">Die Daten konnten nicht geladen werden.</p><button class="btn" onclick="loadData()">Nochmals versuchen</button></div>'; return; }
+    plan=c.plan; months=c.months||{}; settings=c.settings; fromCache=true;
   }
+  /* Noch nicht gespeicherte Änderungen sind neuer als der geladene Stand. */
+  for(const j of DB.pending.values()){
+    if(j.table==='plans') plan=j.doc; else if(j.table==='months') months[j.id]=j.doc; else if(j.table==='settings') settings=j.doc;
+  }
+  state.plan=plan; state.months=months; state.settings=Object.assign(clone(DEFAULT_SETTINGS), settings||{});
+  normalize(); applyTheme(); state.ready=true; DB.saveCache(); render();
+  if(fromCache) toast('Ohne Verbindung: letzter gespeicherter Stand');
+  if(DB.pending.size) DB.flush();
+  showWhatsNew();
+}
+/* Nach einem Release einmal pro Gerät «Was ist neu» zeigen. */
+function showWhatsNew(){
+  const c=CHANGELOG[0]; if(!c || !c.date || lsGet(SEEN_KEY)===APP_VERSION) return;
+  lsSet(SEEN_KEY, APP_VERSION); if(state.plan && state.plan.ready) ACT.changelog();
 }
 async function boot(){
   loadUi(); applyTheme();
@@ -1516,6 +1580,8 @@ async function boot(){
   await loadData();
 }
 boot();
+/* Nur für den automatischen Test (tools/test_app.py) auf 127.0.0.1. */
+if(location.hostname==='127.0.0.1') window.__bb={get state(){ return state; }, render, DB, ACT, exportJsonText, exportCsvText, newMonth, keyForToday, savePlan, saveMonth};
 if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }); }
 </script>
 </body>
