@@ -56,3 +56,13 @@
 ## Notizen
 - Prüfung mit Playwright (iPad-Grösse, Chromium): Abschluss Dezember → Start Januar mit beiden Abgleich-Wegen, Vorlage mit Jahresbetrag, Datum simulieren. Keine Fehler.
 - Kommentar-Threads im Artefakt sind noch offen (nicht beantwortet/aufgelöst).
+
+## 23.12.2026 – Backend für den Live-Gang (Paket 8/9)
+- Supabase im geteilten Projekt mit dem Gym-Logbuch: Tabellen `bb_plans`, `bb_months`, `bb_settings` mit RLS (`supabase-setup.sql`).
+- Neun Regeln für geteiltes Projekt und geteilte Adresse umgesetzt und in `CLAUDE.md` festgehalten.
+- Offline: Warteschlange und letzter Stand im Gerät, Nachreichen bei Verbindung.
+- Settings › Daten: Sicherung als JSON, Monate als CSV.
+- «Was ist neu» erscheint einmal pro Gerät, sobald eine Version ein Datum hat.
+- `tools/test_app.py`: 23 Prüfungen, alle OK.
+- Ohne Vorab-Freigabe entstandene Texte (Aaron prüft): «Daten», «Sicherung exportieren», «Alle Daten als JSON-Datei», «Monate als CSV exportieren», «Zum Öffnen in Excel», «Im Gratis-Tarif macht Supabase keine Backups. Exportiere deshalb regelmässig.», «Ohne Verbindung: letzter gespeicherter Stand».
+- Offen für Live: Repository `budgetbuddy` (noch nicht erreichbar), SQL im Supabase ausführen, Aarons Freigabe, GitHub Pages einschalten.
