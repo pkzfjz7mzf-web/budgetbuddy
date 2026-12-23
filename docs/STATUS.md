@@ -66,3 +66,8 @@
 - `tools/test_app.py`: 23 Prüfungen, alle OK.
 - Ohne Vorab-Freigabe entstandene Texte (Aaron prüft): «Daten», «Sicherung exportieren», «Alle Daten als JSON-Datei», «Im Gratis-Tarif macht Supabase keine Backups. Exportiere deshalb regelmässig.», «Ohne Verbindung: letzter gespeicherter Stand».
 - Offen für Live: Repository `budgetbuddy` (noch nicht erreichbar), SQL im Supabase ausführen, Aarons Freigabe, GitHub Pages einschalten.
+
+## 23.12.2026 – Release 1.0
+- CSV-Export entfernt (Aarons Entscheid), JSON-Sicherung bleibt.
+- Branch `test` auf GitHub, SQL im Supabase ausgeführt (3 Tabellen mit RLS, von Aaron bestätigt).
+- Aaron hat 1.0 freigegeben. `test` → `main`, GitHub Pages aus `main`/Root.

@@ -284,7 +284,7 @@ details.how p{margin:6px 0 0}
 'use strict';
 const APP_VERSION = '1.0';
 const CHANGELOG = [
-  {v:'1.0', date:null, items:['Erste Version: Budgetvorlage mit Konten (Beträge pro Monat oder pro Jahr), Monat starten mit Lohn, Rechnungen, Geld verteilen und Rückstellungskonto, Today mit Rechnungen zum Abhaken, Monatsabschluss mit Restbeträgen und Reservenkonto. Kontostände bestätigst du im Normalfall mit einem Tipp. Ausserordentliche Rechnungen erfasst du mit «Bezahlen aus», die App verrechnet sie mit den Überweisungen.']}
+  {v:'1.0', date:'2026-12-23', items:['Erste Version: Budgetvorlage mit Konten (Beträge pro Monat oder pro Jahr), Monat starten mit Lohn, Rechnungen, Geld verteilen und Rückstellungskonto, Today mit Rechnungen zum Abhaken, Monatsabschluss mit Restbeträgen und Reservenkonto. Kontostände bestätigst du im Normalfall mit einem Tipp. Ausserordentliche Rechnungen erfasst du mit «Bezahlen aus», die App verrechnet sie mit den Überweisungen.']}
 ];
 /* Anzeige der Version. In der Testumgebung setzt tools/build-preview.py window.__TEST_BUILD, z. B. «Test 2». */
 function verLabel(){ const t=window.__TEST_BUILD; return APP_VERSION+(t?' '+t:''); }
@@ -1559,7 +1559,7 @@ async function loadData(){
 /* Nach einem Release einmal pro Gerät «Was ist neu» zeigen. */
 function showWhatsNew(){
   const c=CHANGELOG[0]; if(!c || !c.date || lsGet(SEEN_KEY)===APP_VERSION) return;
-  lsSet(SEEN_KEY, APP_VERSION); if(state.plan && state.plan.ready) ACT.changelog();
+  lsSet(SEEN_KEY, APP_VERSION); if(CHANGELOG.length>1 && state.plan && state.plan.ready) ACT.changelog(); // Erste Version: nichts «Neues» zu zeigen
 }
 async function boot(){
   loadUi(); applyTheme();
