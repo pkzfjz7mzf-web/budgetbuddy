@@ -71,3 +71,5 @@
 - CSV-Export entfernt (Aarons Entscheid), JSON-Sicherung bleibt.
 - Branch `test` auf GitHub, SQL im Supabase ausgeführt (3 Tabellen mit RLS, von Aaron bestätigt).
 - Aaron hat 1.0 freigegeben. `test` → `main`, GitHub Pages aus `main`/Root.
+- GitHub Pages aktiv: «pages build and deployment» auf fd89fe2 erfolgreich (23.12.2026). Live: https://pkzfjz7mzf-web.github.io/budgetbuddy/
+- Nächstes: Aaron testet Login und Speichern auf dem Gerät und macht damit seinen Dezember-Abschluss. Offen: Suche, Rechnungslogik bestätigen, Bearbeiten abgeschlossener Monate.
