@@ -86,7 +86,18 @@ UI = [
   ('Nach dem Prüfen ist Schritt 3 frei',
    "()=>{ M.start.review=true; __bb.saveMonth(M); __bb.render(); return {ok: document.querySelector('[data-act=stepTransfers]').disabled===false, info:{A:A()}}; }"),
   ('Fünf Schritte in der richtigen Reihenfolge',
-   "()=>{ const t=[...document.querySelectorAll('.steps .row .t')].map(e=>e.textContent); return {ok: JSON.stringify(t)===JSON.stringify(['Lohn bestätigen','Rechnungen prüfen','Geld verteilen','Rechnungen bezahlen','Rückstellungskonto prüfen']), info:t}; }"),
+   "()=>{ const t=[...document.querySelectorAll('.steps .row .t')].map(e=>e.textContent); return {ok: JSON.stringify(t)===JSON.stringify(['Lohn bestätigen','Rechnungen prüfen','Geld überweisen','Rechnungen bezahlen','Rückstellungskonto prüfen']), info:t}; }"),
+  ('Schritt 5 gesperrt, bis das Geld überwiesen ist',
+   "()=>{ M.start.transfers=false; __bb.saveMonth(M); __bb.render(); const b=document.querySelector('[data-act=stepProvision]'); return {ok: b.disabled===true && b.textContent.includes('Zuerst Geld überweisen'), info:b.textContent}; }"),
+  ('Abweichung beim Rückstellungskonto: erst erledigt, wenn der Ausgleich abgehakt ist',
+   """()=>{ M.start.transfers=true; M.start.pay=true; const s=__bb.provisionSoll(M); M.start.provision={soll:s, ist:s-50, balanced:true, via:'reserve'}; __bb.saveMonth(M); __bb.render();
+      const before=document.querySelector('[data-act=stepProvision] .step-n').classList.contains('done'), t1=document.querySelector('[data-act=stepProvision]').textContent;
+      M.start.provision.fixSent=true; __bb.saveMonth(M); __bb.render(); const after=document.querySelector('[data-act=stepProvision] .step-n').classList.contains('done');
+      return {ok: !before && after && t1.includes('ausgleichen'), info:{before, after, t1}}; }"""),
+  ('Leere Schritte gelten als erledigt (keine Rechnungen)',
+   """()=>{ const keep=M.bills; M.bills=[]; M.start.review=false; M.start.pay=false; __bb.saveMonth(M); __bb.render();
+      const done=[...document.querySelectorAll('.steps .row')].map(r=>r.querySelector('.step-n').classList.contains('done')); M.bills=keep; __bb.saveMonth(M); __bb.render();
+      return {ok: done[1] && done[3], info:done}; }"""),
 ]
 
 async def main():

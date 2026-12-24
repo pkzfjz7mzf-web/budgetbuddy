@@ -33,7 +33,7 @@ Beide Apps laufen unter `pkzfjz7mzf-web.github.io` (Gym: `/gym-logbuch/`, Budget
 ## Fachliche Regeln (Stand 2.3 der User Flows)
 - Ein Monat läuft von Lohntag zu Lohntag (Standard 25.). «Dezember» wird um den Lohntag im November gestartet und um den Lohntag im Dezember abgeschlossen.
 - **Geldflüsse:** Alles, was Geld zwischen Konten betrifft, kommt aus dem Geldfluss-Modell `flows(m)`. Beschreibung, Flussarten und Grenzen: `docs/GELDFLUSS.md`. Neue Fälle als neue Flussart, nie als Sonderfall in einer Anzeige. Szenario-Test: `python3 tools/test_model.py` (vor jedem Release komplett OK, wie `test_app.py`).
-- **Start in 5 Schritten:** Lohn bestätigen → Rechnungen prüfen → Geld verteilen (holen zuerst) → Rechnungen bezahlen → Rückstellungskonto prüfen. Zuerst entscheiden, dann Geld bewegen. Starten nur, wenn CHF 0.00 zu verteilen ist.
+- **Start in 5 Schritten:** Lohn bestätigen → Rechnungen prüfen → Geld überweisen (holen zuerst) → Rechnungen bezahlen → Rückstellungskonto prüfen. Leere Schritte gelten als erledigt. Schritt 5 erst nach Schritt 3; eine Ausgleichszahlung wird abgehakt. Zuerst entscheiden, dann Geld bewegen. Starten nur, wenn CHF 0.00 zu verteilen ist.
 - **Abschluss = aufnehmen:** Restbeträge der flexiblen Budgets erfassen (= Übertrag in den nächsten Monat, darf ≠ 0 sein), Reservenkonto abgleichen und eine Fehldifferenz zuordnen. Danach wird der Monat eingefroren und der nächste als Entwurf angelegt.
 - **Konten und Funktionen:** Konten sind frei (`plan.accounts`). Drei Funktionen zeigen auf je genau ein Konto (`plan.roles`: salary, provision, reserve): Lohnkonto, Rückstellungskonto, Reservenkonto. Bei neuer Einrichtung sind drei Konten vorbereitet. Ein Konto mit Funktion lässt sich erst löschen, wenn die Funktion woanders liegt. Ein Konto trägt höchstens eine Funktion. Das Reservenkonto kann wandern (z. B. vom Notgroschen zu einer Freizeit-Reserve).
 - Rückstellungen laufen immer übers Rückstellungskonto (kein Konto pro Position). Zielbetrag und aktueller Stand gehören zum Konto, nicht zur Sparposition. Einzahlung aufs Reservenkonto = Summe der Sparpositionen mit diesem Konto.
@@ -72,6 +72,10 @@ Gilt für jeden sichtbaren Text. Festgelegte Begriffe stehen in `docs/WORDING.md
 5. **Alltagssprache statt Bank- oder Buchhaltungssprache** (nicht: Soll, Ist, Differenz, belastet, Saldo).
 6. **Ein Begriff pro Sache.** Keine Synonyme. Ein neuer Begriff kommt erst nach Aarons OK in die Wortliste.
 7. **Kontrolle vor dem Bauen:** Neue Beschriftungen, Optionen und Hinweise zuerst als Tabelle im Chat zeigen, erst nach Aarons OK umsetzen.
+
+8. **Zeilen enthalten nur Daten** (24.12.2026): Name, Betrag, Zustand, Konto, getrennt mit « · ». Zustand = ein Wort (Partizip des Titelverbs, z. B. prüfen → geprüft). Handlung = kurzer Imperativ («Zuerst Rechnungen prüfen»). Keine Sätze, keine Füllwörter, kein Punkt am Ende. Braucht es einen Satz, gehört er in eine eigene, einklappbare Infobox.
+9. **Untertitel der Start- und Abschluss-Schritte:** Vergleich mit dem E-Banking → Betrag + «erwartet»/Partizip. Liste → Anzahl («7 fällig», «7 geprüft»). Abhaken → «x von n» + Partizip. Gesperrt → «Zuerst …». Leer → «Keine …».
+10. **«Verteilen» nur für die Planung** (Noch zu verteilen, Alles verteilt, Neu verteilen). Bewegen von Geld heisst «überweisen» bzw. «holen».
 
 | Falsch (so schon passiert) | Richtig |
 |---|---|

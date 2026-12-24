@@ -100,3 +100,10 @@
 - Paket B: 5 Schritte, Rechnungen prüfen (Betrag, Jetzt/Später, Ausgleich), Übertrag verrechnet, holen zuerst, Ausgleich Rückstellungskonto aus Reservenkonto oder Budget.
 - `syncDrafts` nur noch bei Änderungen an Positionen der Vorlage (`saveTemplate`), nicht bei jedem `savePlan`.
 - Neu: `docs/GELDFLUSS.md`, `tools/test_model.py` (Pflicht-Szenarien).
+
+## 24.12.2026 – 1.3 Test 2: Texte und Schritte
+- Regeln für Zeilen und Schritt-Untertitel (CLAUDE.md UX-Writing 8–10). Schritt 3 heisst «Geld überweisen».
+- `startState(m)` / `stepSubs(m)`: Status aller Start-Schritte an einer Stelle; leere Schritte erledigt; Schritt 5 gesperrt bis 3; Ausgleichszahlung abhakbar (`start.provision.fixSent`).
+- Entfernt: Text unter «Monat starten», Hinweis in «Rechnungen prüfen», «+» oben rechts.
+- iPhone: Untertitel in Zeilen mit Betrag über die ganze Breite (CSS :has).
+- test_model.py: 19 Prüfungen.

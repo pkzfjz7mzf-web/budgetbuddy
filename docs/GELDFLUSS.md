@@ -40,9 +40,9 @@ wenn sie ein Budget belasten (`budget`), damit der Budgetrest stimmt.
 1. **Lohn bestätigen**
 2. **Rechnungen prüfen**: Betrag korrigieren (Abweichung → «Ausgleichen aus» Reservenkonto · Budget · Neu einplanen
    bzw. «Überschuss an» Reservenkonto · Neu verteilen), «Jetzt» oder «Später», ausserordentliche Rechnungen erfassen.
-3. **Geld verteilen**: erst wenn 1–2 erledigt und CHF 0.00 zu verteilen ist. Holen zuerst.
+3. **Geld überweisen**: erst wenn 1–2 erledigt und CHF 0.00 zu verteilen ist. Abschnitte «Aufs Lohnkonto holen», dann «Vom Lohnkonto überweisen».
 4. **Rechnungen bezahlen**: Rechnungen «Jetzt» abhaken. Das Geld liegt auf dem Lohnkonto.
-5. **Rückstellungskonto prüfen**: nach dem Verteilen. Abweichung → «Ausgleichen aus» Reservenkonto · Budget
+5. **Rückstellungskonto prüfen**: erst nach Schritt 3. Die Ausgleichszahlung wird abgehakt, erst dann ist der Schritt erledigt. Abweichung → «Ausgleichen aus» Reservenkonto · Budget
    bzw. «Überschuss an» Reservenkonto, als zusätzliche Überweisung.
 
 ## Annahmen und bekannte Grenzen
@@ -51,7 +51,7 @@ wenn sie ein Budget belasten (`budget`), damit der Budgetrest stimmt.
   Eine neue Rückstellung mitten im Jahr zeigt beim ersten Prüfen eine Abweichung.
 - Ein falscher Monatsanteil in der Vorlage fällt erst auf, wenn die Rechnung kommt oder die Vorlage korrigiert wird.
 - Rechnungen «Später»: keine Abweichungsbehandlung beim Prüfen; der geplante Betrag bleibt auf dem Rückstellungskonto.
-- Nach «Geld verteilen» sind Betrag und «Jetzt/Später» einer Rechnung nicht mehr änderbar.
+- Nach «Geld überweisen» sind Betrag und «Jetzt/Später» einer Rechnung nicht mehr änderbar.
 
 ## Pflicht-Szenarien (tools/test_model.py)
 Normaler Monat · Übertrag · Teilbetrag · Steuern CHF 10'000 bei CHF 5'800 Lohn · Rechnung höher (Reservenkonto,

@@ -23,7 +23,9 @@ Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
 | Noch zu verteilen · Alles verteilt · Zu viel verteilt | Stand der Planung | Überschuss, Bilanz |
 | Bezahlung: Manuell / Automatisch | Wie eine Ausgabe bezahlt wird | Rechnung/Abo, «Ich zahle selbst», belastet |
 | Rechnungen bezahlen | Start-Schritt für manuelle Zahlungen | Rechnungen verbuchen |
-| Geld verteilen | Start-Schritt: Überweisungen vom Lohnkonto | Umbuchen, Transfers |
+| Geld überweisen | Start-Schritt 3: holen aufs Lohnkonto, überweisen vom Lohnkonto (ab 24.12.2026, vorher «Geld verteilen») | Geld verteilen, Umbuchen, Transfers |
+| Aufs Lohnkonto holen · Vom Lohnkonto überweisen | Abschnitte in «Geld überweisen» | Vom <Konto> holen |
+| verteilen | Nur Planung: Noch zu verteilen, Alles verteilt, Neu verteilen | für Überweisungen |
 | Funktion | Lohnkonto, Rückstellungskonto oder Reservenkonto, zeigt auf genau ein Konto | Rolle, Typ |
 | Lohnkonto | Funktion: Hier geht der Lohn ein, von hier wird verteilt | Hauptkonto (ist nur ein Beispielname) |
 | Konto | Frei benanntes Konto oder Unterkonto | Topf, Kasse |
