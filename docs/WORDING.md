@@ -33,9 +33,13 @@ Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
 | Bezahlen aus | Quelle einer ausserordentlichen Rechnung | Finanzieren über, Belasten |
 | Neu einplanen | Rechnung aus dem Lohn bezahlen und beim Planen verteilen | Budgetieren |
 | Vom <Konto> holen | Verrechnung ist grösser als die Überweisung | Rückbuchung |
-| Rechnungen prüfen | Start-Schritt 2: Betrag, Jetzt/Später, ausserordentliche Rechnungen (24.12.2026) | Rechnungen erfassen |
+| Rechnungen prüfen | Start-Schritt 2: abhaken, ob eingetroffen; Betrag, Ausgleich, Fälligkeit; ausserordentliche Rechnungen (1.4) | Rechnungen erfassen |
+| eingetroffen · geprüft | Haken bei einer Rechnung; Zählung «x von n geprüft» (1.4) | angekommen, erhalten |
+| Fälligkeit verschieben | Rechnung nicht eingetroffen: neuer Fälligkeitsmonat in der Vorlage (1.4) | Rechnung verschieben, Später |
+| Lohn um den <Datum> erwartet | Today: erwarteter Lohneingang, keine feste Frist (1.4) | in x Tagen, fällig |
+| CHF x überweisen · CHF x holen | «!»: Plan nach dem Überweisen geändert (1.4) | Differenz, nachbuchen |
+| Schon überwiesen · Schon geholt | Unterzeile beim «!» (1.4) | Ist, bereits gebucht |
 | Rechnungen bezahlen | Start-Schritt 4: abhaken, Geld liegt auf dem Lohnkonto | Rechnungen verbuchen |
-| Wann bezahlst du? Jetzt · Später | Zeitpunkt der Zahlung einer Rechnung | sofort, offen lassen |
 | Ausgleichen aus | Quelle, wenn Geld fehlt | Finanzieren, Belasten |
 | Überschuss an | Ziel, wenn zu viel da ist | Rückbuchung |
 | Neu einplanen · Neu verteilen | Ausgleich über die Planung des Monats | Budgetieren |
@@ -46,8 +50,11 @@ Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
 | Button | Wo |
 |---|---|
 | Betrag bestätigen / Anderen Betrag eingeben | Lohn, Rückstellungskonto, Reservenkonto |
-| Alle als bezahlt markieren / Mit n offenen fortfahren | Rechnungen bezahlen |
-| Schritt abschliessen | Schritt ohne offene Punkte |
+| Alle als bezahlt markieren | Rechnungen bezahlen |
+| Alle als geprüft markieren | Rechnungen prüfen |
+| Alle als überwiesen markieren | Geld überweisen |
+| Verschieben | Fälligkeit (Sheet-Kopf) |
+| Abschluss starten | Today, jederzeit (1.4) |
 | Mit Abweichung fortfahren | Abgleich mit Abweichung |
 | Nur im <Monat> ändern / Auch Vorlage ändern | Position im Monat ändern |
 | Monat starten / Monat abschliessen | Hub |

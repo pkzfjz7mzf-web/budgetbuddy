@@ -31,9 +31,12 @@ Beide Apps laufen unter `pkzfjz7mzf-web.github.io` (Gym: `/gym-logbuch/`, Budget
 `tools/test_app.py` prüft die Punkte 1, 3, 4, 5 und 6 automatisch.
 
 ## Fachliche Regeln (Stand 2.3 der User Flows)
-- Ein Monat läuft von Lohntag zu Lohntag (Standard 25.). «Dezember» wird um den Lohntag im November gestartet und um den Lohntag im Dezember abgeschlossen.
+- **Lohnmonat** (24.12.2026): Ein Monat beginnt, wenn Aaron ihn startet, und endet, wenn er ihn abschliesst. «Januar» wird um den Lohntag im Dezember gestartet und um den Lohntag im Januar abgeschlossen. Der Lohntag in den Settings ist nur eine Erwartung für die Anzeige (Lohn kommt bei Feiertagen früher, Aaron arbeitet ihn auch mal 1–2 Tage später ab). «Abschluss starten» ist jederzeit möglich.
+- Beim Start entsteht der nächste Monat als Entwurf. Today zeigt dessen Rechnungen zum Abhaken (eingetroffen). Starten lässt er sich erst nach dem Abschluss des Vormonats; Rechnungen prüfen geht schon vorher.
 - **Geldflüsse:** Alles, was Geld zwischen Konten betrifft, kommt aus dem Geldfluss-Modell `flows(m)`. Beschreibung, Flussarten und Grenzen: `docs/GELDFLUSS.md`. Neue Fälle als neue Flussart, nie als Sonderfall in einer Anzeige. Szenario-Test: `python3 tools/test_model.py` (vor jedem Release komplett OK, wie `test_app.py`).
-- **Start in 5 Schritten:** Lohn bestätigen → Rechnungen prüfen → Geld überweisen (holen zuerst) → Rechnungen bezahlen → Rückstellungskonto prüfen. Leere Schritte gelten als erledigt. Schritt 5 erst nach Schritt 3; eine Ausgleichszahlung wird abgehakt. Zuerst entscheiden, dann Geld bewegen. Starten nur, wenn CHF 0.00 zu verteilen ist.
+- **Start in 5 Schritten:** Lohn bestätigen → Rechnungen prüfen → Geld überweisen (holen zuerst) → Rechnungen bezahlen → Rückstellungskonto prüfen. Leere Schritte gelten als erledigt. Schritt 5 erst nach Schritt 3; eine Ausgleichszahlung wird abgehakt. Zuerst entscheiden, dann Geld bewegen. Starten nur, wenn CHF 0.00 zu verteilen ist und alle Schritte erledigt sind.
+- **Zustände aus Daten** (1.4): Gespeichert wird, was Aaron getan hat: überwiesener Betrag pro Konto (`start.sent`), geprüfter Stand mit dem damals erwarteten Betrag (`start.provision`), pro Rechnung `arrived` und `paid`. Der Zustand jedes Schritts wird in `startState()` daraus berechnet, nie als «erledigt» gespeichert. Rangfolge: «!» (Plan nach dem Erledigen geändert, mit Differenz) › ✓ › ◐ (teilweise) › ○ › gesperrt. Eine Vorlagenänderung setzt nichts zurück.
+- **Rechnungen:** Prüfen = abhaken, ob eingetroffen. Nicht eingetroffen = Fälligkeit war falsch → Fälligkeit verschieben (ändert die Vorlage, nur nach vorne), Geld bleibt auf dem Rückstellungskonto. Kein «Später». Eine Rechnung wird vom Konto ihrer Position bezahlt; das Konto steht in der Zeile. Monatliche Fixrechnung beim Start nicht eingetroffen: bewusst nichts gebaut, Schritt 4 bleibt ◐ (Entscheid 24.12.2026).
 - **Abschluss = aufnehmen:** Restbeträge der flexiblen Budgets erfassen (= Übertrag in den nächsten Monat, darf ≠ 0 sein), Reservenkonto abgleichen und eine Fehldifferenz zuordnen. Danach wird der Monat eingefroren und der nächste als Entwurf angelegt.
 - **Konten und Funktionen:** Konten sind frei (`plan.accounts`). Drei Funktionen zeigen auf je genau ein Konto (`plan.roles`: salary, provision, reserve): Lohnkonto, Rückstellungskonto, Reservenkonto. Bei neuer Einrichtung sind drei Konten vorbereitet. Ein Konto mit Funktion lässt sich erst löschen, wenn die Funktion woanders liegt. Ein Konto trägt höchstens eine Funktion. Das Reservenkonto kann wandern (z. B. vom Notgroschen zu einer Freizeit-Reserve).
 - Rückstellungen laufen immer übers Rückstellungskonto (kein Konto pro Position). Zielbetrag und aktueller Stand gehören zum Konto, nicht zur Sparposition. Einzahlung aufs Reservenkonto = Summe der Sparpositionen mit diesem Konto.
@@ -58,7 +61,7 @@ Keine Funktion, keinen Bildschirm und keinen Text bauen, den Aaron nicht verlang
 - **Buttons beginnen mit einem Verb** und sagen, was passiert («Alle als bezahlt markieren», «Auch Vorlage ändern»). Kein «Ja/Nein», kein «OK».
 - **Alltagssprache statt Buchhaltung:** «sollte drauf sein», «Stand laut E-Banking», «entnommen», «mehr/weniger als erwartet». Nicht «Soll/Ist/Differenz».
 - **Gleiche Aufgabe, gleiches Muster:** Lohn, Rückstellungskonto und Reservenkonto funktionieren gleich.
-- **Erklärungen einklappen** («Wie wird das berechnet?», «Wozu dieser Schritt?»), nicht als Fliesstext über die Aufgabe stellen.
+- **Erklärungen einklappen** («Wozu dieser Schritt?»), nicht als Fliesstext über die Aufgabe stellen. **Summen klappen auf** (24.12.2026): Haken links hakt ab, der Rest der Zeile klappt auf (Chevron im Kreis rechts), Unterzeilen zeigen die Zusammensetzung und sind nicht antippbar. Ersetzt «Wie wird das berechnet?».
 - **Dialoge sparsam:** nur für Folgenreiches (Monat abschliessen, Löschen, Vorlage mitändern). Abweichungen werden im Sheet selbst bestätigt («Mit Abweichung fortfahren»).
 - **Plus nur fürs Hinzufügen.** Zeilen, die etwas öffnen, haben einen Pfeil ›.
 - Jede Abweichung beim Rückstellungskonto ist ein Warnsignal (orange). Beim Reservenkonto ist «mehr als erwartet» unkritisch (z. B. Zins).
@@ -74,7 +77,7 @@ Gilt für jeden sichtbaren Text. Festgelegte Begriffe stehen in `docs/WORDING.md
 7. **Kontrolle vor dem Bauen:** Neue Beschriftungen, Optionen und Hinweise zuerst als Tabelle im Chat zeigen, erst nach Aarons OK umsetzen.
 
 8. **Zeilen enthalten nur Daten** (24.12.2026): Name, Betrag, Zustand, Konto, getrennt mit « · ». Zustand = ein Wort (Partizip des Titelverbs, z. B. prüfen → geprüft). Handlung = kurzer Imperativ («Zuerst Rechnungen prüfen»). Keine Sätze, keine Füllwörter, kein Punkt am Ende. Braucht es einen Satz, gehört er in eine eigene, einklappbare Infobox.
-9. **Untertitel der Start- und Abschluss-Schritte:** Vergleich mit dem E-Banking → Betrag + «erwartet»/Partizip. Liste → Anzahl («7 fällig», «7 geprüft»). Abhaken → «x von n» + Partizip. Gesperrt → «Zuerst …». Leer → «Keine …».
+9. **Untertitel der Start- und Abschluss-Schritte:** Vergleich mit dem E-Banking → Betrag + «erwartet»/Partizip. Abhaken → «x von n» + Partizip («3 von 9 geprüft»). «!» → Handlung mit Betrag («CHF 50.00 überweisen», «CHF 50.00 holen», «CHF 80.00 mehr erwartet»). Gesperrt → «Zuerst …». Leer → «Keine …».
 10. **«Verteilen» nur für die Planung** (Noch zu verteilen, Alles verteilt, Neu verteilen). Bewegen von Geld heisst «überweisen» bzw. «holen».
 
 | Falsch (so schon passiert) | Richtig |
@@ -96,7 +99,7 @@ Gilt für jeden sichtbaren Text. Festgelegte Begriffe stehen in `docs/WORDING.md
 ## Versionen
 - `APP_VERSION` in `index.html` zählt einmal pro Release hoch. Mit der ersten Änderung nach einem Release nächste Nummer setzen und oben in `CHANGELOG` einen Eintrag mit `date: null` anlegen. Änderungen bis zum Release kurz und aus Aarons Sicht in diesen Eintrag. Beim Release nur das Datum setzen.
 - Testversionen heissen «<Version> Test n». `build-preview.py` zählt n in `tools/test-build.json` und zeigt es im Test-Band und in den Settings. Weicht `index.html` von live ab, die Version aber nicht, bricht der Build ab.
-- Versionen bisher: 1.0 (23.12.2026, erstes Release; «Was ist neu» erscheint erst ab der zweiten Version), 1.1 (24.12.2026), 1.2 (24.12.2026), 1.3 (24.12.2026, Geldfluss-Modell, 5 Schritte). «Was ist neu» zeigt nur die aktuelle Version, frühere auf Wunsch (Aarons Vorgabe). Release-Commits hier nachtragen. Tags lassen sich aus der Session nicht pushen.
+- Versionen bisher: 1.0 (23.12.2026, erstes Release; «Was ist neu» erscheint erst ab der zweiten Version), 1.1 (24.12.2026), 1.2 (24.12.2026), 1.3 (24.12.2026, Geldfluss-Modell, 5 Schritte). 1.4 in Arbeit (Zustände aus Daten, Lohnmonat, Today für den nächsten Start). «Was ist neu» zeigt nur die aktuelle Version, frühere auf Wunsch (Aarons Vorgabe). Release-Commits hier nachtragen. Tags lassen sich aus der Session nicht pushen.
 - Rollback: alten Stand der App-Dateien holen und als neuen Commit «Rollback auf Version x» nach `main` pushen. Kein Force-Push.
 
 ## Technische Hinweise

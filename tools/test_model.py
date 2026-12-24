@@ -63,10 +63,6 @@ SCENARIOS = [
   ('Galaxus CHF 120 aus Freizeit: Revolut CHF 120 weniger, Freizeit-Rest kleiner',
    """()=>{ const r0=TR().a_revolut; M.bills.push({id:'gx', name:'Galaxus', amount:120, pay:'manual', src:'extra', paid:false, source:'freizeit', netted:true});
       const fz=M.items.find(i=>i.id==='freizeit'); return {ok: Math.abs(r0-TR().a_revolut-120)<0.01 && Math.abs(__bb.flexLeft(M,fz)-(fz.amount-120))<0.01 && L()>=-0.01, info:{r0, r1:TR().a_revolut, L:L()}}; }"""),
-  ('Fitness «Später»: Geld bleibt auf dem Rückstellungskonto',
-   """()=>{ const f=M.bills.find(b=>b.item==='fitness'); const p0=__bb.provisionSoll(M), t0=TR().a_rueck;
-      f.later=true; delete f.netted; const p1=__bb.provisionSoll(M), t1=TR().a_rueck;
-      return {ok: Math.abs(p1-p0-f.planned)<0.01 && Math.abs(t1-t0-f.planned)<0.01 && L()>=-0.01, info:{p0,p1,t0,t1,L:L()}}; }"""),
   ('Rückstellungskonto CHF 50 zu wenig, Ausgleich aus Reservenkonto',
    """()=>{ const s=__bb.provisionSoll(M), r0=__bb.reserveSoll(M); M.start.provision={soll:s, ist:s-50, balanced:true, via:'reserve'};
       const r1=__bb.reserveSoll(M); return {ok: Math.abs(r0-r1-50)<0.01, info:{r0,r1}}; }"""),
@@ -80,24 +76,101 @@ SCENARIOS = [
       return {ok: Math.abs(__bb.reserveSoll(M)-r0-80)<0.01, info:{r0, r1:__bb.reserveSoll(M)}}; }"""),
 ]
 
+# Hilfen für die Zustände: alles nach Plan überweisen, alles bezahlen.
+HELP = r"""()=>{
+  window.SENDALL=()=>{ const s=M.start.sent={}; __bb.transferRows(M).forEach(g=>{ if(g.amount) s[g.account]=g.amount; }); };
+  window.ST=()=>__bb.startState(M);
+  window.ROW=acc=>__bb.transferRows(M).find(g=>g.account===acc);
+  window.STEP=act=>document.querySelector('[data-act='+act+']');
+  return true; }"""
+
 UI = [
   ('Schritt 3 gesperrt, solange Rechnungen nicht geprüft sind',
-   "()=>{ M.start.salary=true; M.start.review=false; __bb.saveMonth(M); __bb.state.view={type:'month', id:M.id}; __bb.render(); return {ok: document.querySelector('[data-act=stepTransfers]').disabled===true, info:null}; }"),
+   "()=>{ M.start.salary=true; M.start.sent={}; M.bills.forEach(b=>{ b.arrived=false; }); __bb.saveMonth(M); __bb.state.view={type:'month', id:M.id}; __bb.render(); return {ok: STEP('stepTransfers').disabled===true && STEP('stepTransfers').textContent.includes('Zuerst Rechnungen prüfen'), info:STEP('stepTransfers').textContent}; }"),
+  ('Rechnungen prüfen: «x von n geprüft», teilweise = halb gefüllter Kreis',
+   "()=>{ M.bills[0].arrived=true; __bb.render(); const r=STEP('stepReview'); return {ok: ST().review==='part' && r.querySelector('.step-n.part')!==null && r.textContent.includes('1 von '+M.bills.length+' geprüft'), info:r.textContent}; }"),
   ('Nach dem Prüfen ist Schritt 3 frei',
-   "()=>{ M.start.review=true; __bb.saveMonth(M); __bb.render(); return {ok: document.querySelector('[data-act=stepTransfers]').disabled===false, info:{A:A()}}; }"),
+   "()=>{ M.bills.forEach(b=>{ b.arrived=true; }); __bb.saveMonth(M); __bb.render(); return {ok: STEP('stepTransfers').disabled===false && ST().review==='done', info:{A:A()}}; }"),
   ('Fünf Schritte in der richtigen Reihenfolge',
    "()=>{ const t=[...document.querySelectorAll('.steps .row .t')].map(e=>e.textContent); return {ok: JSON.stringify(t)===JSON.stringify(['Lohn bestätigen','Rechnungen prüfen','Geld überweisen','Rechnungen bezahlen','Rückstellungskonto prüfen']), info:t}; }"),
   ('Schritt 5 gesperrt, bis das Geld überwiesen ist',
-   "()=>{ M.start.transfers=false; __bb.saveMonth(M); __bb.render(); const b=document.querySelector('[data-act=stepProvision]'); return {ok: b.disabled===true && b.textContent.includes('Zuerst Geld überweisen'), info:b.textContent}; }"),
+   "()=>{ M.start.sent={}; M.start.provision=null; __bb.saveMonth(M); __bb.render(); const b=STEP('stepProvision'); return {ok: b.disabled===true && b.textContent.includes('Zuerst Geld überweisen'), info:b.textContent}; }"),
+  ('Geld überweisen: Betrag pro Konto gespeichert, alle überwiesen = erledigt',
+   "()=>{ SENDALL(); __bb.render(); return {ok: ST().transfers==='done' && Object.values(M.start.sent).every(v=>typeof v==='number') && STEP('stepProvision').disabled===false, info:M.start.sent}; }"),
   ('Abweichung beim Rückstellungskonto: erst erledigt, wenn der Ausgleich abgehakt ist',
-   """()=>{ M.start.transfers=true; M.start.pay=true; const s=__bb.provisionSoll(M); M.start.provision={soll:s, ist:s-50, balanced:true, via:'reserve'}; __bb.saveMonth(M); __bb.render();
-      const before=document.querySelector('[data-act=stepProvision] .step-n').classList.contains('done'), t1=document.querySelector('[data-act=stepProvision]').textContent;
-      M.start.provision.fixSent=true; __bb.saveMonth(M); __bb.render(); const after=document.querySelector('[data-act=stepProvision] .step-n').classList.contains('done');
-      return {ok: !before && after && t1.includes('ausgleichen'), info:{before, after, t1}}; }"""),
+   """()=>{ M.bills.filter(b=>b.pay!=='auto').forEach(b=>{ b.paid=true; }); const s=__bb.provisionSoll(M); M.start.provision={soll:s, ist:s-50, balanced:true, via:'reserve'}; __bb.saveMonth(M); __bb.render();
+      const before=ST().provision, t1=STEP('stepProvision').textContent;
+      M.start.provision.fixSent=true; __bb.saveMonth(M); __bb.render(); const after=STEP('stepProvision').querySelector('.step-n').classList.contains('done');
+      return {ok: before==='part' && after && t1.includes('ausgleichen'), info:{before, after, t1}}; }"""),
   ('Leere Schritte gelten als erledigt (keine Rechnungen)',
-   """()=>{ const keep=M.bills; M.bills=[]; M.start.review=false; M.start.pay=false; __bb.saveMonth(M); __bb.render();
+   """()=>{ const keep=M.bills; M.bills=[]; __bb.saveMonth(M); __bb.render();
       const done=[...document.querySelectorAll('.steps .row')].map(r=>r.querySelector('.step-n').classList.contains('done')); M.bills=keep; __bb.saveMonth(M); __bb.render();
       return {ok: done[1] && done[3], info:done}; }"""),
+  # Punkt 3: Vorlage während des Starts geändert. Haken bleiben, «!» zeigt die Differenz.
+  ('Vorlage nach dem Überweisen +CHF 50 Freizeit: Haken bleiben, «!» CHF 50.00 überweisen',
+   """()=>{ M.start.provision=null; __bb.saveTemplate(); M.bills.forEach(b=>{ b.arrived=true; }); SENDALL(); const before=JSON.stringify(M.start.sent);
+      const fz=__bb.state.plan.items.find(i=>i.id==='freizeit'); fz.amount+=50; __bb.saveTemplate(); __bb.render(); const g=ROW('a_revolut'), t=STEP('stepTransfers').textContent;
+      const kept=Object.keys(JSON.parse(before)).every(k=>k in M.start.sent);
+      return {ok: kept && g.state==='warn' && g.diff===50 && ST().transfers==='warn' && t.includes('CHF 50.00 überweisen') && STEP('stepTransfers').querySelector('.step-n.warn')!==null, info:{g:{state:g.state, diff:g.diff}, t, kept}}; }"""),
+  ('Differenz erledigt (Haken bei «!»): Schritt wieder erledigt',
+   "()=>{ __bb.ACT.toggleSent({dataset:{month:M.id, acc:'a_revolut'}}); return {ok: ROW('a_revolut').state==='done' && ST().transfers==='done', info:ROW('a_revolut')}; }"),
+  ('Vorlage −CHF 100 Freizeit nach dem Überweisen: «!» CHF 100.00 holen',
+   """()=>{ const fz=__bb.state.plan.items.find(i=>i.id==='freizeit'); fz.amount-=100; __bb.saveTemplate(); __bb.render(); const g=ROW('a_revolut'), t=STEP('stepTransfers').textContent;
+      fz.amount+=50; __bb.saveTemplate(); SENDALL(); return {ok: g.diff===-100 && t.includes('CHF 100.00 holen'), info:{diff:g.diff, t}}; }"""),
+  ('Konto fällt aus dem Plan, Geld schon überwiesen: «!» ganzer Betrag holen',
+   """()=>{ const sent=M.start.sent; const acc=Object.keys(sent).find(k=>sent[k]>0 && k!=='a_rueck' && k!=='a_revolut'); const v=sent[acc]; sent.x_alt=80; const g=ROW('x_alt'); delete sent.x_alt;
+      return {ok: g && g.amount===0 && g.diff===-80 && g.state==='warn', info:g}; }"""),
+  # Punkt 4: Rechnung nachträglich hinzugefügt.
+  ('Rechnung nach dem Bezahlen hinzugefügt: Schritt 4 teilweise «n−1 von n bezahlt»',
+   """()=>{ M.bills.filter(b=>b.pay!=='auto').forEach(b=>{ b.paid=true; }); const before=ST().pay; M.bills.push({id:'nach', name:'Zahnarzt', amount:300, pay:'manual', src:'extra', source:'reserve', paid:false, arrived:true, netted:false});
+      __bb.render(); const t=STEP('stepPay').textContent, n=__bb.startState(M).pb.length; const after=ST().pay; M.bills=M.bills.filter(b=>b.id!=='nach');
+      return {ok: before==='done' && after==='part' && t.includes((n-1)+' von '+n+' bezahlt'), info:{before, after, t}}; }"""),
+  ('Neue Rechnung nach dem Prüfen: Schritt 2 teilweise',
+   """()=>{ M.bills.push({id:'neu2', item:'x', name:'Neu', amount:10, planned:10, pay:'manual', src:'fix', paid:false}); const r=ST().review; M.bills=M.bills.filter(b=>b.id!=='neu2'); return {ok: r==='part', info:r}; }"""),
+  ('Rückstellungskonto geprüft, danach Vorlage geändert: «!» mit neuem Betrag',
+   """()=>{ M.start.provision={soll:__bb.provisionSoll(M), ist:__bb.provisionSoll(M), balanced:true}; const ok0=ST().provision==='done';
+      const st=__bb.state.plan.items.find(i=>i.id==='steuern'); st.total+=1200; __bb.saveTemplate(); __bb.render(); const t=STEP('stepProvision').textContent, w=ST().provision;
+      st.total-=1200; __bb.saveTemplate(); return {ok: ok0 && w==='warn' && t.includes('mehr erwartet'), info:{w, t}}; }"""),
+  # Rechnung nicht eingetroffen: Fälligkeit verschieben.
+  ('Fitness nicht eingetroffen, Fälligkeit verschoben: Rechnung weg, weniger holen, Geld bleibt auf dem Rückstellungskonto',
+   """()=>{ const fb=M.bills.find(b=>b.item==='fitness'); if(!fb) return {ok:false, info:'keine Fitness-Rechnung'}; const t0=__bb.transfersOf(M).find(g=>g.account==='a_rueck').amount, p0=__bb.provisionSoll(M);
+      const fit=__bb.state.plan.items.find(i=>i.id==='fitness'); const due0=fit.due; fit.due=(fit.due%12)+1; __bb.saveTemplate();
+      const gone=!M.bills.some(b=>b.item==='fitness'), t1=__bb.transfersOf(M).find(g=>g.account==='a_rueck').amount, p1=__bb.provisionSoll(M);
+      fit.due=due0; __bb.saveTemplate();
+      return {ok: gone && Math.abs((t1-t0)-1270)<0.01 && p1>p0, info:{gone, t0, t1, p0, p1}}; }"""),
+  ('Rechnung von Revolut: Konto steht in der Zeile',
+   """()=>{ M.bills.push({id:'sky', item:'freizeit', name:'Sky', amount:25, planned:25, pay:'manual', src:'fix', paid:false, arrived:true}); __bb.ACT.stepPay({dataset:{id:M.id}});
+      const row=[...document.querySelectorAll('#layer .row')].find(r=>r.textContent.includes('Sky')); const t=row?row.textContent:''; __bb.ACT.sheetClose(); M.bills=M.bills.filter(b=>b.id!=='sky');
+      return {ok: t.includes('Revolut'), info:t}; }"""),
+  ('Überweisung aufklappen: Unterzeilen zeigen die Zusammensetzung',
+   """()=>{ __bb.ACT.stepTransfers({dataset:{id:M.id}}); const btn=document.querySelector('#layer [data-act=xToggle]'); __bb.ACT.xToggle(btn);
+      const subs=[...document.querySelectorAll('#layer .row.xsub')].map(r=>r.textContent); __bb.ACT.sheetClose(); return {ok: subs.length>0, info:subs.slice(0,4)}; }"""),
+  ('Rückstellungskonto: Zusammensetzung ergibt «So viel sollte drauf sein»',
+   """()=>{ const sum=__bb.provisionParts(M).reduce((a,p)=>a+p.v,0); return {ok: Math.abs(sum-__bb.provisionSoll(M))<0.01, info:{sum, soll:__bb.provisionSoll(M)}}; }"""),
+  ('Reservenkonto: Zusammensetzung ergibt den erwarteten Stand',
+   """()=>{ const sum=__bb.reserveParts(M).reduce((a,p)=>a+p.v,0); return {ok: Math.abs(sum-__bb.reserveSoll(M))<0.01, info:{sum, soll:__bb.reserveSoll(M)}}; }"""),
+  ('Alte Daten: Haken «true» wird zum Betrag, «Später» fällt weg, «geprüft» = eingetroffen',
+   """()=>{ const keep=JSON.stringify({s:M.start, b:M.bills}); M.start.sent={a_revolut:true}; M.start.review=true; M.bills.forEach(b=>{ delete b.arrived; }); const fb=M.bills.find(b=>b.src==='reserve'); if(fb) fb.later=true;
+      __bb.normalize(); const ok=typeof M.start.sent.a_revolut==='number' && M.start.sent.a_revolut===ROW('a_revolut').amount && !M.bills.some(b=>b.later) && M.bills.every(b=>b.arrived) && M.start.review===undefined;
+      const k=JSON.parse(keep); M.start=k.s; M.bills=k.b; return {ok, info:M.start.sent}; }"""),
+]
+
+# Lohnmonat: Der nächste Monat liegt ab dem Start als Entwurf bereit. Today zeigt seine Rechnungen. Start erst nach dem Abschluss.
+LOHNMONAT = [
+  ('Nächster Monat als Entwurf, solange der aktuelle läuft',
+   "()=>{ const c=__bb.curMonth(), n=__bb.nextDraft(); window.C=c; window.N=n; return {ok: c.status==='active' && n && n.status==='draft', info:{c:c&&c.key, n:n&&n.key}}; }"),
+  ('Start des nächsten Monats wartet auf den Abschluss',
+   "()=>{ const S=__bb.startState(N); __bb.state.view={type:'month', id:N.id}; __bb.render(); const b=document.querySelector('[data-act=stepSalary]');\n      return {ok: !!S.waitPrev && !S.ready && b.disabled && b.textContent.includes('abschliessen') && document.querySelector('[data-act=stepReview]').disabled===false, info:S.waitPrev}; }"),
+  ('Today: Lohn erwartet, «Abschluss starten» jederzeit, Rechnungen des nächsten Monats',
+   """()=>{ __bb.state.view=null; __bb.state.tab='today'; __bb.render(); const t=document.querySelector('#main').textContent, d=__bb.expectedPayday(C.key);
+      const ds=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+      return {ok: t.includes('Lohn um den '+ds+' erwartet') && !!document.querySelector('[data-act=openMonth]') && t.includes('Abschluss starten') && t.includes('Rechnungen im '+['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][+N.key.slice(5)-1]) && !t.includes('bezahlt'), info:t.slice(0,300)}; }"""),
+  ('Today: Haken = eingetroffen, übernommen in Schritt 2',
+   """()=>{ const b=N.bills[0]; document.querySelector('#main [data-act=toggleArrived]').click(); return {ok: b.arrived===true && __bb.startState(N).review!=='open' || N.bills.length===0, info:b}; }"""),
+  ('Abschluss: Entwurf bekommt den Übertrag, danach Start frei',
+   """async ()=>{ C.close.rest={essen:30, freizeit:0, kleidung:0, haushalt:0}; C.close.reserve={account:'a_reserve', soll:1, ist:1, alloc:[]}; __bb.saveMonth(C);
+      const p=__bb.ACT.closeMonth({dataset:{id:C.id}}); await new Promise(r=>setTimeout(r,50)); document.querySelector('.dialog [data-v=yes]').click(); await p;
+      const S=__bb.startState(N); return {ok: C.status==='closed' && N.carryIn===30 && !S.waitPrev && __bb.curMonth()===N, info:{carry:N.carryIn, wait:S.waitPrev}}; }"""),
 ]
 
 async def main():
@@ -107,7 +180,15 @@ async def main():
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('http://127.0.0.1:8797/'); await pg.wait_for_timeout(600)
         await pg.evaluate("()=>window.__resetDemo('history')"); await pg.wait_for_timeout(1200)
-        await pg.evaluate(SETUP)
+        # Lohnmonat zuerst, mit dem Demo-Stand direkt nach dem Laden (Dezember läuft).
+        for name, js in LOHNMONAT:
+            try:
+                r = await pg.evaluate(js)
+                res.append(('OK  ' if r['ok'] else 'FAIL') + ' ' + name + ('' if r['ok'] else '  ' + json.dumps(r['info'], ensure_ascii=False)))
+            except Exception as e:
+                res.append('FAIL ' + name + '  ' + str(e).splitlines()[0])
+        await pg.evaluate("()=>window.__resetDemo('history')"); await pg.wait_for_timeout(1200)
+        await pg.evaluate(SETUP); await pg.evaluate(HELP)
         for name, js in SCENARIOS + UI:
             try:
                 r = await pg.evaluate(js)

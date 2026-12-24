@@ -3,9 +3,9 @@
 **Jede neue Session liest zuerst diese Datei und macht hier weiter.**
 
 - **Test-Artefakt (immer dasselbe):** https://claude.ai/artifact/NycPc77s6UA2ekCeaBLrH6 (slug `b1f75f68-5376-4098-bc5d-9cb40bb3a881`). Republizieren mit `publish_files` (mode `patch`), `slug` und aktuellem `base_version`.
-- **Aktuelle Testversion:** 1.0 Test 5 (12.12.2026), Artefakt-Version `1797074392-8ab9`
-- **Live:** noch nicht (erst nach Paket 10 und Aarons Freigabe)
-- **GitHub:** Repository `pkzfjz7mzf-web/budgetbuddy` existiert noch nicht. Aaron legt es später an («zuerst testen»). Bis dahin nur lokal committet. Achtung: Ohne Push geht die Arbeit verloren, wenn die Session endet.
+- **Aktuelle Testversion:** 1.4 Test 1 (24.12.2026), Artefakt-Version `1798126547-42e8`
+- **Live:** 1.3 (24.12.2026) unter https://pkzfjz7mzf-web.github.io/budgetbuddy/
+- **GitHub:** `pkzfjz7mzf-web/budgetbuddy`, Arbeitsbranch `test`, live aus `main`.
 
 ## Pakete
 - [x] 1 Setup: Grundgerüst, CLAUDE.md, Build-Skript, Demo-Datenbank, Test-Artefakt
@@ -126,4 +126,14 @@ Entscheide:
 - «Später» und das Feld «Wann bezahlst du?» fallen weg.
 - Monatliche Fixrechnung beim Start noch nicht eingetroffen: nichts bauen. Schritt 4 bleibt ◐, bis bezahlt. Erst lösen, wenn der Fall eintritt (Aaron 24.12.).
 
-Offen: nächster Monat beim Start anlegen? Regel Punkt 6 (verbieten oder nachfragen)? Reihenfolge der Pakete?
+Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohntag nur Erwartung); nächster Monat beim Start als Entwurf. Punkt 6: keine Regel, Rechnungen dürfen von jedem Konto bezahlt werden (Sky über Revolut); Konto in der Zeile. Alle Pakete auf einmal, Test am Schluss.
+
+## 24.12.2026 – 1.4 Test 1 (alle Pakete umgesetzt)
+- Zustände aus Daten: `start.sent` = Betrag pro Konto, `transferRows()` mit `diff`, `startState()` liefert done/part/open/warn, Sperren. `syncDraft` setzt nichts mehr zurück. `normalize()` übersetzt alte Haken (true → Betrag), entfernt «Später», `review` → `arrived`.
+- Rechnungen: `arrived` pro Rechnung, «Alle als geprüft markieren», `dueSheet` (Fälligkeit verschieben, ändert die Vorlage). «Später» und «Mit n offenen fortfahren» entfernt.
+- Lohnmonat: `expectedPayday(key)`, Today «Lohn um den … erwartet», «Abschluss starten» immer; `ensureNextDraft()` beim Start und beim Laden; `closeMonth` ergänzt den Entwurf um Übertrag; Start wartet auf Abschluss des Vormonats (`waitPrev`).
+- Today zeigt die Rechnungen des nächsten Starts (gleiche Zeilen wie Schritt 2).
+- Aufklappen: `xRow()`, `XOPEN`, `expectBlock(..., parts)`; Geld überweisen, Rückstellungskonto, Reservenkonto, «Erwartete Kontostände». «Wie wird das berechnet?» entfernt.
+- `billAccount()`: Konto in Rechnungszeilen.
+- Nicht umgesetzt (bewusst): Hinweis im laufenden Monat bei Positionsänderung – Positionen eines laufenden Monats sind nicht änderbar, Vorlagenänderungen gehen in den Entwurf. Automatische monatliche Fixkosten (Miete) sind keine Rechnungen (keine Fälligkeit).
+- test_app 26/26, test_model 38/38 (neue Szenarien für Punkte 3, 4, Fälligkeit, Lohnmonat, alte Daten).
