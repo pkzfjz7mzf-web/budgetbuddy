@@ -107,3 +107,6 @@
 - Entfernt: Text unter «Monat starten», Hinweis in «Rechnungen prüfen», «+» oben rechts.
 - iPhone: Untertitel in Zeilen mit Betrag über die ganze Breite (CSS :has).
 - test_model.py: 19 Prüfungen.
+
+## 24.12.2026 – Release 1.3
+- Aaron hat 1.3 nach Test 2 freigegeben. test_app 26/26, test_model 19/19.

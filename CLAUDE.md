@@ -96,7 +96,7 @@ Gilt für jeden sichtbaren Text. Festgelegte Begriffe stehen in `docs/WORDING.md
 ## Versionen
 - `APP_VERSION` in `index.html` zählt einmal pro Release hoch. Mit der ersten Änderung nach einem Release nächste Nummer setzen und oben in `CHANGELOG` einen Eintrag mit `date: null` anlegen. Änderungen bis zum Release kurz und aus Aarons Sicht in diesen Eintrag. Beim Release nur das Datum setzen.
 - Testversionen heissen «<Version> Test n». `build-preview.py` zählt n in `tools/test-build.json` und zeigt es im Test-Band und in den Settings. Weicht `index.html` von live ab, die Version aber nicht, bricht der Build ab.
-- Versionen bisher: 1.0 (23.12.2026, erstes Release; «Was ist neu» erscheint erst ab der zweiten Version), 1.1 (24.12.2026), 1.2 (24.12.2026). «Was ist neu» zeigt nur die aktuelle Version, frühere auf Wunsch (Aarons Vorgabe). Release-Commits hier nachtragen. Tags lassen sich aus der Session nicht pushen.
+- Versionen bisher: 1.0 (23.12.2026, erstes Release; «Was ist neu» erscheint erst ab der zweiten Version), 1.1 (24.12.2026), 1.2 (24.12.2026), 1.3 (24.12.2026, Geldfluss-Modell, 5 Schritte). «Was ist neu» zeigt nur die aktuelle Version, frühere auf Wunsch (Aarons Vorgabe). Release-Commits hier nachtragen. Tags lassen sich aus der Session nicht pushen.
 - Rollback: alten Stand der App-Dateien holen und als neuen Commit «Rollback auf Version x» nach `main` pushen. Kein Force-Push.
 
 ## Technische Hinweise
