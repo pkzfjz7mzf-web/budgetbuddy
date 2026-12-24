@@ -73,3 +73,15 @@
 - Aaron hat 1.0 freigegeben. `test` → `main`, GitHub Pages aus `main`/Root.
 - GitHub Pages aktiv: «pages build and deployment» auf fd89fe2 erfolgreich (23.12.2026). Live: https://pkzfjz7mzf-web.github.io/budgetbuddy/
 - Nächstes: Aaron testet Login und Speichern auf dem Gerät und macht damit seinen Dezember-Abschluss. Offen: Suche, Rechnungslogik bestätigen, Bearbeiten abgeschlossener Monate.
+
+## 24.12.2026 – 1.1 Test 1 (Aarons Rückmeldungen nach dem ersten Abschluss)
+1. Fällige Rückstellungen (manuell und automatisch) werden beim Monatsstart mit der Einzahlung aufs Rückstellungskonto verrechnet (`b.netted`, `provisionNets`). Anzeige zuoberst bei «Rechnungen bezahlen».
+2. Rechnen im Betragsfeld («500+150»), Taste «+» neben jedem Betragsfeld, Ergebnis darunter, beim Verlassen ersetzt.
+3. Sparen kennt Typ Fix und Rückstellung (z. B. 3b). Begriff überall «Sparen».
+4. iPhone: Felder untereinander unter 520 px, Raster ohne Überlaufen, kein Auto-Zoom (maximum-scale=1). Ursache bei Aaron nicht sicher reproduziert (WebKit ohne Überlaufen).
+5. Hinweis beim Konto je nach Auswahl (Lohnkonto: keine Überweisung, sonst Überweisung auf «Konto»).
+6. Teilbetrag auf anderem Konto (`item.split`).
+7. Notizen pro Monat (`plan.notes`), unter «Hinweise», abhakbar.
+- Bug: «Aktueller Stand» in den Settings gilt als Korrektur, wenn nach dem letzten Abschluss geändert (`balanceAt`). Bestätigte Stände werden in die Settings nachgetragen.
+- Rückstellungskonto: Abweichung wird mit dem Reservenkonto ausgeglichen (Aarons Vorgabe 24.12.), fliesst ins erwartete Reservenkonto ein (`provisionFix`).
+- Ohne Vorab-Freigabe entstandene Texte: siehe Chat 24.12., Aaron prüft im Test.

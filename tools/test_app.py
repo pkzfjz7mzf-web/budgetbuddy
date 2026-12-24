@@ -79,6 +79,15 @@ with sync_playwright() as p:
     # Export
     j=json.loads(pg.evaluate("()=>__bb.exportJsonText()"))
     ok('Export JSON enthält Vorlage und Monate', j.get('app')=='BudgetBuddy' and j['plan']['id']=='privat' and len(j['months'])>=1)
+    # iPhone-Grösse: nichts ragt seitlich über den Bildschirm
+    pg.set_viewport_size({'width':375,'height':812})
+    for name, js in [('Today', "()=>{ __bb.state.view=null; __bb.state.tab='today'; __bb.render(); }"), ('Vorlage', "()=>{ __bb.state.view={type:'template'}; __bb.render(); }")]:
+        pg.evaluate(js); pg.wait_for_timeout(200)
+        sw=pg.evaluate("()=>document.documentElement.scrollWidth")
+        ok('iPhone-Breite ohne seitliches Überlaufen: '+name+' ('+str(sw)+' px)', sw<=375)
+    pg.set_viewport_size({'width':1180,'height':820}); pg.evaluate("()=>{ __bb.state.view=null; __bb.render(); }")
+    # Rechnen im Betragsfeld
+    ok('Betragsfeld rechnet: 500+150, 1200-75.50', pg.evaluate("()=>__bb.parseAmt('500+150')")==650 and pg.evaluate("()=>__bb.parseAmt(\"1'200 - 75.50\")")==1124.5 and pg.evaluate("()=>Number.isNaN(__bb.parseAmt('500+'))"))
     # Geteilte Adresse: nur eigene Schlüssel
     ls=pg.evaluate("()=>Object.keys(localStorage)")
     ok('localStorage: nur budgetbuddy.…, gymlog.… unberührt '+str(sorted(ls)), all(k.startswith(('budgetbuddy.','mock.','gymlog.')) for k in ls) and 'gymlog.ui' in ls)
