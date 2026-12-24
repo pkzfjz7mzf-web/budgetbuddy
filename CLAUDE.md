@@ -44,6 +44,12 @@ Beide Apps laufen unter `pkzfjz7mzf-web.github.io` (Gym: `/gym-logbuch/`, Budget
 ## Nichts ungefragt bauen
 Keine Funktion, keinen Bildschirm und keinen Text bauen, den Aaron nicht verlangt hat oder der nicht in der Vorlage steht. Eigene Ideen zuerst als Vorschlag mit Begründung zeigen und erst nach Aarons OK bauen. Vor einer Aussage, ob etwas eine Anforderung ist, die Vorlage und `docs/PLAN.md` nachlesen.
 
+## Zu Ende denken vor dem Vorschlagen (mit Aaron festgelegt am 24.12.2026)
+1. **Zuerst das Modell, dann die Funktion.** Jede Änderung zuerst als Änderung am Geldfluss beschreiben: welches Geld bewegt sich wann von welchem Konto wohin. Erst daraus Schritte, Anzeige und Texte ableiten.
+2. **Jeden Vorschlag gegen echte Szenarien durchspielen, bevor er an Aaron geht:** normaler Monat, grosse Rückstellungsrechnung (z. B. Steuern CHF 10'000 bei CHF 5'800 Lohn), ausserordentliche Rechnung, Übertrag, Abweichung bei einem Konto, Teilbetrag auf anderem Konto, Rechnung erst später im Monat. Dabei ausdrücklich fragen: Wann liegt das Geld wo? Was passiert, wenn Aaron die Schritte anders macht als gedacht?
+3. **Schwächen offen mitliefern:** Zu jedem Vorschlag sagen, was er nicht löst und was er schwieriger macht.
+4. **Refactoring früh ansprechen:** Braucht etwas Neues einen weiteren Sonderfall, ist das ein Signal, das Modell anzupassen statt weiterzubasteln. Vor dem Bauen sagen.
+
 ## UX-Regeln (mit Aaron festgelegt am 06.12.2026, für die ganze App)
 - **Normalfall mit einem Tipp.** Kontostände und Lohn: erwarteten Betrag gross zeigen, Hauptbutton «Betrag bestätigen», darunter «Anderen Betrag eingeben». Erst dann erscheint das Eingabefeld (Progressive Disclosure). Vorbild: Abgleich in YNAB.
 - **Gegen blindes Bestätigen** steht direkt über dem Betrag, womit verglichen wird («Vergleiche mit deinem E-Banking»).
