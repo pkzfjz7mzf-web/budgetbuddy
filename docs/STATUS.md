@@ -88,3 +88,6 @@
 
 ## 24.12.2026 – Release 1.1
 - Aaron hat 1.1 nach Test 2 freigegeben («ready für den Go Live»). test_app.py 25/25 OK.
+
+## 24.12.2026 – 1.2 Test 1
+- Nicht gestartete Monate folgen der Budgetvorlage (`syncDraft` bei jedem `savePlan` und beim Laden). Erhalten: einmalige Ausgaben, `monthOnly`-Beträge («Nur im <Monat> ändern»), bestätigter Lohn, bezahlte Rechnungen, offene aus dem Vormonat, ausserordentliche. Bei Änderung: «Geld verteilen» und «Rückstellungskonto prüfen» neu bestätigen.

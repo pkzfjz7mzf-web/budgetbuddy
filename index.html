@@ -297,8 +297,9 @@ details.how p{margin:6px 0 0}
 </div>
 <script>
 'use strict';
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 const CHANGELOG = [
+  {v:'1.2', date:null, items:['Ein Monat, der noch nicht gestartet ist, übernimmt Änderungen an der Budgetvorlage sofort.']},
   {v:'1.1', date:'2026-12-24', items:[
     'Fällige Rückstellungen werden beim Monatsstart mit der Einzahlung aufs Rückstellungskonto verrechnet. Du siehst den Betrag schon bei «Rechnungen bezahlen».',
     'Im Betragsfeld rechnen: «500 + 150» ergibt CHF 650.00. Auf dem iPhone mit der Taste «+» neben dem Feld.',
@@ -559,7 +560,33 @@ const DB = {
     finally{ this.busy=false; renderSync(); if(this.pending.size && !this.err){ clearTimeout(this.timer); this.timer=setTimeout(()=>this.flush(), 300); } }
   }
 };
-function savePlan(){ DB.put('plans', PLAN_ID, state.plan); }
+function savePlan(){ DB.put('plans', PLAN_ID, state.plan); syncDrafts(); }
+/* Ein Monat, der noch nicht gestartet ist, folgt der Budgetvorlage: neue, geänderte und gelöschte Positionen samt fälliger Rechnungen.
+   Erhalten bleiben: einmalige Ausgaben, Beträge mit «Nur im <Monat> ändern» (monthOnly), bestätigter Lohn, ausserordentliche und offene Rechnungen aus dem Vormonat.
+   Ändert sich etwas, müssen «Geld verteilen» und «Rückstellungskonto prüfen» nochmals bestätigt werden. */
+function canon(v){ return Array.isArray(v) ? '['+v.map(canon).join(',')+']' : (v && typeof v==='object') ? '{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}' : JSON.stringify(v); }
+function syncDraft(m){
+  if(!state.plan || !state.plan.ready || m.status!=='draft') return false;
+  const old=new Map((m.items||[]).map(i=>[i.id,i])), items=[];
+  for(const t of state.plan.items){
+    const it=clone(t), o=old.get(t.id);
+    if(o && (o.monthOnly || (it.kind==='income' && m.start && m.start.salary))){
+      ['amount','yearly'].forEach(k=>{ if(o[k]!=null) it[k]=o[k]; else delete it[k]; });
+      if(o.monthOnly) it.monthOnly=true;
+    }
+    items.push(it);
+  }
+  (m.items||[]).filter(i=>i.once).forEach(i=>items.push(i));
+  const prev=new Map((m.bills||[]).filter(b=>!b.from && b.src!=='extra').map(b=>[b.item,b]));
+  const fresh=makeBills(items.filter(i=>!i.once), m.key, []).map(b=>{ const q=prev.get(b.item); if(q){ b.id=q.id; if(!isAuto(b)) b.paid=!!q.paid; } return b; });
+  const bills=fresh.concat((m.bills||[]).filter(b=>b.from || b.src==='extra'));
+  if(canon(items)===canon(m.items||[]) && canon(bills)===canon(m.bills||[])) return false;
+  const newOpen=fresh.some(b=>!isAuto(b) && !b.paid && !prev.has(b.item));
+  m.items=items; m.bills=bills;
+  m.start=m.start||{}; m.start.transfers=false; m.start.sent={}; m.start.provision=null; if(newOpen) m.start.bills=false;
+  return true;
+}
+function syncDrafts(){ Object.values(state.months).forEach(m=>{ if(syncDraft(m)) saveMonth(m); }); }
 function saveMonth(m){ state.months[m.id]=m; DB.put('months', m.id, m); }
 function saveSettings(){ DB.put('settings', 'me', state.settings); }
 function renderSync(){
@@ -1152,7 +1179,7 @@ function posSheet(m, item){
         if(!c || c==='cancel') return; alsoTpl = c==='tpl';
       }
       const it=m.items.find(x=>x.id===F.id);
-      if(it){ it.amount=a; if(F.once) it.name=F.name; (m.bills||[]).forEach(b=>{ if(b.item===it.id && b.src==='fix' && !b.paid && !b.from) b.amount=a; }); } else m.items.push({id:F.id, kind:'expense', type:'fix', pay:'bill', once:true, name:F.name, amount:a});
+      if(it){ it.amount=a; if(F.once) it.name=F.name; if(!F.once && tpl && !alsoTpl && r2(monthly(tpl))!==a) it.monthOnly=true; if(alsoTpl) delete it.monthOnly; (m.bills||[]).forEach(b=>{ if(b.item===it.id && b.src==='fix' && !b.paid && !b.from) b.amount=a; }); } else m.items.push({id:F.id, kind:'expense', type:'fix', pay:'bill', once:true, name:F.name, amount:a});
       if(alsoTpl && tpl){ tpl.amount=a; delete tpl.yearly; savePlan(); }
       saveMonth(m); Sheet.close();
     }};
@@ -1696,7 +1723,7 @@ async function loadData(){
     if(j.table==='plans') plan=j.doc; else if(j.table==='months') months[j.id]=j.doc; else if(j.table==='settings') settings=j.doc;
   }
   state.plan=plan; state.months=months; state.settings=Object.assign(clone(DEFAULT_SETTINGS), settings||{});
-  normalize(); applyTheme(); state.ready=true; DB.saveCache(); render();
+  normalize(); syncDrafts(); applyTheme(); state.ready=true; DB.saveCache(); render();
   if(fromCache) toast('Ohne Verbindung: letzter gespeicherter Stand');
   if(DB.pending.size) DB.flush();
   showWhatsNew();

@@ -54,6 +54,10 @@ with sync_playwright() as p:
     d=db(pg); key=pg.evaluate("()=>__bb.keyForToday()")
     ok('Gespeichert in bb_plans (fertig eingerichtet)', d.get('bb_plans',{}).get('privat',{}).get('ready') is True)
     ok('Aktueller Monat in bb_months angelegt', ('privat-'+key) in d.get('bb_months',{}))
+    # Nicht gestarteter Monat folgt der Vorlage
+    r=pg.evaluate("""()=>{ const P=__bb.state.plan; P.items.push({id:'etf',kind:'saving',type:'fix',name:'ETF',amount:0,account:'a_salary'}); __bb.savePlan();
+      const m=Object.values(__bb.state.months).find(x=>x.status==='draft'); return !!m.items.find(i=>i.id==='etf'); }""")
+    ok('Nicht gestarteter Monat übernimmt neue Position aus der Vorlage', r)
     log=pg.evaluate("()=>window.__mockLog")
     tables={l['table'] for l in log if l['op']=='from'}
     ok('Nur Tabellen mit Präfix bb_ '+str(sorted(tables)), tables and all(t.startswith('bb_') for t in tables))
