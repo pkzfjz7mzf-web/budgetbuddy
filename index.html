@@ -297,8 +297,9 @@ details.how p{margin:6px 0 0}
 </div>
 <script>
 'use strict';
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 const CHANGELOG = [
+  {v:'1.3', date:null, items:[]},
   {v:'1.2', date:'2026-12-24', items:['Ein Monat, der noch nicht gestartet ist, übernimmt Änderungen an der Budgetvorlage sofort.', '«Was ist neu» zeigt nur die aktuelle Version. Frühere Versionen siehst du auf Wunsch.']},
   {v:'1.1', date:'2026-12-24', items:[
     'Fällige Rückstellungen werden beim Monatsstart mit der Einzahlung aufs Rückstellungskonto verrechnet. Du siehst den Betrag schon bei «Rechnungen bezahlen».',
@@ -419,7 +420,6 @@ function accName(id){ const a=accById(id); return a ? a.name : ''; }
 /* Rückstellungen laufen immer übers Rückstellungskonto, alle anderen Positionen über ihr eigenes Konto. */
 function itemAccount(it){ return isReserveItem(it) ? roles().provision : it.account; }
 function accUsage(id){ return ((state.plan&&state.plan.items)||[]).filter(it=>itemAccount(it)===id).length; }
-function reserveDeposit(m){ const r=roles().reserve; return r2(m.items.filter(it=>it.kind==='saving' && it.type!=='reserve' && it.account===r).reduce((a,it)=>a+monthly(it),0)); }
 /* Letzter bekannter Stand des Reservenkontos: aus dem letzten Abschluss mit diesem Konto, sonst «Aktueller Stand» des Kontos. */
 /* Letzter bekannter Stand des Reservenkontos: aus dem letzten Abschluss mit diesem Konto, sonst «Aktueller Stand» des Kontos.
    Wurde «Aktueller Stand» in den Settings nach diesem Abschluss geändert, gilt das als Korrektur. */
@@ -440,8 +440,6 @@ function lastReserveIst(month){
   return own;
 }
 /* Abweichung beim Rückstellungskonto wird mit dem Reservenkonto ausgeglichen: zu wenig drauf = vom Reservenkonto nachfüllen, zu viel = aufs Reservenkonto. */
-function provisionFix(month){ const p=month.start && month.start.provision; return p && p.balanced && reserveAccount() ? r2(p.ist-p.soll) : 0; }
-function reserveSoll(month){ return r2(lastReserveIst(month) + reserveDeposit(month) - extrasSum(month,'reserve') + provisionFix(month)); }
 function suggestAccount(kind, type){
   const items=(state.plan&&state.plan.items)||[];
   for(let i=items.length-1;i>=0;i--){ const it=items[i]; if(it.kind===kind && it.type===type && it.account && accounts().some(a=>a.id===it.account)) return it.account; }
@@ -450,32 +448,63 @@ function suggestAccount(kind, type){
   return '';
 }
 /* Was vom Lohnkonto auf andere Konten überwiesen werden muss, pro Zielkonto zusammengezählt. */
-function transfersOf(m){
-  const sal=salaryAccount(), groups={};
-  const grp=acc=> (!acc || (sal && acc===sal.id)) ? null : (groups[acc] || (groups[acc]={account:acc, name:accName(acc)||'Unbekanntes Konto', amount:0, items:[]}));
-  const add=(acc, name, v)=>{ const g=grp(acc); if(!g || !(v>0)) return; g.amount=r2(g.amount+v); g.items.push({name, amount:r2(v)}); };
-  const net=(acc, name, v)=>{ const g=grp(acc); if(!g || !(v>0)) return; g.amount=r2(g.amount-v); (g.nets=g.nets||[]).push({name, amount:r2(v)}); };
+/* ---------- Geldfluss-Modell (siehe docs/GELDFLUSS.md) ----------
+   Ein Monat ist eine Liste von Geldflüssen {from, to, amount, kind, label, ref, budget}. 'ext' = ausserhalb (Arbeitgeber, Rechnungssteller).
+   Alles, was Geld zwischen Konten betrifft, wird nur hieraus berechnet: Überweisungen, Verrechnungen, erwartete Stände, Budgetrest. */
+const EXT='ext';
+function flows(m){
+  const F=[], sal=roles().salary, prov=roles().provision;
+  const push=(from, to, amount, kind, label, ref, budget)=>{ amount=r2(amount); if(amount>0 && from && to && from!==to) F.push({from, to, amount, kind, label, ref, budget:budget||null}); };
   for(const it of m.items){
-    if(it.kind==='income') continue;
-    let v=monthly(it); if(!(v>0)) continue;
+    if(it.kind==='income'){ push(EXT, it.account||sal, monthly(it), 'income', it.name, it.id); continue; }
+    let v=monthly(it);
     /* Teilbetrag auf anderem Konto, z. B. für Twint auf dem Lohnkonto */
-    if(it.split && +it.split.amount>0){ const s=Math.min(v, +it.split.amount); add(it.split.account, it.name, s); v=r2(v-s); }
-    add(itemAccount(it), it.name, v);
+    if(it.split && +it.split.amount>0){ const s=Math.min(v, +it.split.amount); push(sal, it.split.account, s, 'budget', it.name, it.id); v=r2(v-s); }
+    push(sal, itemAccount(it), v, isReserveItem(it)?'provision':'budget', it.name, it.id);
   }
+  /* Fällige Rückstellungen: Das Geld kommt vom Rückstellungskonto aufs Lohnkonto, bezahlt wird vom Lohnkonto. */
+  for(const b of provisionNets(m)) push(prov, sal, +b.amount||0, 'provisionBill', b.name, b.id);
+  /* Ausserordentliche Rechnungen: verrechnet = über das Lohnkonto, sonst direkt von der Quelle bezahlt. */
   for(const b of extras(m)){
-    if(!b.netted) continue;
-    const it=sourceItem(m, b.source); if(it) net(it.account, b.name, +b.amount||0);
+    const it=sourceItem(m, b.source); if(!it) continue;
+    const budget = b.source==='reserve' ? null : it.id;
+    if(b.netted) push(it.account, sal, +b.amount||0, 'extra', b.name, b.id, budget);
+    else push(it.account||sal, EXT, +b.amount||0, 'extraDirect', b.name, b.id, budget);
   }
-  /* Fällige Rückstellungen: Das Geld muss vom Rückstellungskonto aufs Lohnkonto. Wird mit der Einzahlung verrechnet. */
-  for(const b of provisionNets(m)) net(roles().provision, b.name, +b.amount||0);
+  /* Ausgleich beim Rückstellungskonto über das Reservenkonto */
+  const pf=provisionFixAmount(m), res=roles().reserve;
+  if(pf<0) push(res, prov, -pf, 'provisionFix', 'Ausgleich Rückstellungskonto', 'provision');
+  if(pf>0) push(prov, res, pf, 'provisionFix', 'Ausgleich Rückstellungskonto', 'provision');
+  return F;
+}
+function provisionFixAmount(month){ const p=month.start && month.start.provision; return p && p.balanced && reserveAccount() ? r2(p.ist-p.soll) : 0; }
+const START_KINDS=['budget','provision','provisionBill','extra'];
+/* Was vom Lohnkonto auf andere Konten überwiesen (oder von dort geholt) werden muss, pro Konto verrechnet. */
+function transfersOf(m){
+  const sal=roles().salary, groups={};
+  const grp=acc=> groups[acc] || (groups[acc]={account:acc, name:accName(acc)||'Unbekanntes Konto', amount:0, items:[]});
+  for(const f of flows(m)){
+    if(!START_KINDS.includes(f.kind)) continue;
+    if(f.from===sal && f.to!==EXT){ const g=grp(f.to); g.amount=r2(g.amount+f.amount); g.items.push({name:f.label, amount:f.amount}); }
+    else if(f.to===sal && f.from!==EXT){ const g=grp(f.from); g.amount=r2(g.amount-f.amount); (g.nets=g.nets||[]).push({name:f.label, amount:f.amount}); }
+  }
   return Object.values(groups).filter(g=>g.amount!==0).sort((a,b)=>b.amount-a.amount);
 }
+/* Summe der Flüsse in ein Konto minus aus dem Konto, optional nur bestimmte Arten. */
+function netFlow(m, acc, kinds){ return r2(flows(m).filter(f=>!kinds || kinds.includes(f.kind)).reduce((a,f)=>a+(f.to===acc?f.amount:0)-(f.from===acc?f.amount:0),0)); }
+function provisionInflow(m){ const prov=roles().provision; return r2(flows(m).filter(f=>f.kind==='provision' && f.to===prov).reduce((a,f)=>a+f.amount,0)); }
+function provisionNet(m){ return netFlow(m, roles().provision, START_KINDS); }
+function reserveDeposit(m){ const r=roles().reserve; return r2(flows(m).filter(f=>f.kind==='budget' && f.to===r).reduce((a,f)=>a+f.amount,0)); }
+function provisionFix(month){ return provisionFixAmount(month); }
+/* Erwarteter Stand des Reservenkontos am Monatsende: letzter bekannter Stand plus alle Flüsse des Monats. */
+function reserveSoll(month){ const r=roles().reserve; return r ? r2(lastReserveIst(month) + netFlow(month, r)) : 0; }
+/* Was von einem Budget im Monat noch übrig ist, nachdem Rechnungen daraus bezahlt wurden. */
+function flexLeft(m, it){ return r2(monthly(it) - flows(m).filter(f=>f.budget===it.id).reduce((a,f)=>a+f.amount,0)); }
+function extrasSum(m, source){ return r2(extras(m, source).reduce((a,b)=>a+(+b.amount||0),0)); }
 function provisionNets(m){ return (m.bills||[]).filter(b=>b.src==='reserve' && b.netted && !b.from); }
-function provisionNet(m){ return r2(provisionInflow(m)-provisionNets(m).reduce((a,b)=>a+(+b.amount||0),0)); }
 /* Ausserordentliche Rechnungen (src 'extra') mit «Bezahlen aus»: Reservenkonto, ein flexibles Budget oder neu einplanen.
    Wirkung nur im Monat, in dem sie erfasst wurden (nicht bei offenen Rechnungen aus dem Vormonat). */
 function extras(m, source){ return (m.bills||[]).filter(b=>b.src==='extra' && !b.from && (source==null || b.source===source)); }
-function extrasSum(m, source){ return r2(extras(m, source).reduce((a,b)=>a+(+b.amount||0),0)); }
 function sourceItem(m, source){
   if(source==='reserve'){ const a=reserveAccount(); return a ? {id:'reserve', name:a.name, account:a.id} : null; }
   return m.items.find(it=>it.id===source) || null;
@@ -484,14 +513,12 @@ function sourceLabel(m, b){
   if(b.source==='plan') return 'Neu eingeplant';
   const it=sourceItem(m, b.source); return 'Aus '+(it ? it.name : 'Budget');
 }
-function flexLeft(m, it){ return r2(monthly(it)-extrasSum(m, it.id)); }
 /* Verrechnung ist nur möglich, solange das Geld noch nicht verteilt ist. */
 function canNet(m, source){
   if(source==='plan' || m.status!=='draft' || m.start.transfers) return false;
   const it=sourceItem(m, source), sal=salaryAccount();
   return !!(it && it.account && (!sal || it.account!==sal.id));
 }
-function provisionInflow(m){ return r2(m.items.filter(isReserveItem).reduce((a,it)=>a+monthly(it),0)); }
 function restTotal(month){ const rest=(month.close&&month.close.rest)||{}; return r2(Object.values(rest).reduce((a,b)=>a+(+b||0),0)); }
 function monthsSorted(){ return Object.values(state.months).filter(m=>m.plan===PLAN_ID).sort((a,b)=>a.key<b.key?1:-1); }
 function curMonth(){ return monthsSorted().filter(m=>m.status!=='closed').pop() || null; }
@@ -1747,7 +1774,7 @@ async function boot(){
 }
 boot();
 /* Nur für den automatischen Test (tools/test_app.py) auf 127.0.0.1. */
-if(location.hostname==='127.0.0.1') window.__bb={get state(){ return state; }, render, DB, ACT, exportJsonText, newMonth, keyForToday, savePlan, saveMonth, parseAmt, transfersOf, reserveSoll, provisionSoll};
+if(location.hostname==='127.0.0.1') window.__bb={get state(){ return state; }, render, DB, ACT, exportJsonText, newMonth, keyForToday, savePlan, saveMonth, parseAmt, transfersOf, reserveSoll, provisionSoll, provisionNet, flexLeft, available, clone};
 if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }); }
 </script>
 </body>
