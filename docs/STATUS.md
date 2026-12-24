@@ -85,3 +85,6 @@
 - Bug: «Aktueller Stand» in den Settings gilt als Korrektur, wenn nach dem letzten Abschluss geändert (`balanceAt`). Bestätigte Stände werden in die Settings nachgetragen.
 - Rückstellungskonto: Abweichung wird mit dem Reservenkonto ausgeglichen (Aarons Vorgabe 24.12.), fliesst ins erwartete Reservenkonto ein (`provisionFix`).
 - Ohne Vorab-Freigabe entstandene Texte: siehe Chat 24.12., Aaron prüft im Test.
+
+## 24.12.2026 – Release 1.1
+- Aaron hat 1.1 nach Test 2 freigegeben («ready für den Go Live»). test_app.py 25/25 OK.
