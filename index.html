@@ -299,7 +299,7 @@ details.how p{margin:6px 0 0}
 'use strict';
 const APP_VERSION = '1.2';
 const CHANGELOG = [
-  {v:'1.2', date:null, items:['Ein Monat, der noch nicht gestartet ist, übernimmt Änderungen an der Budgetvorlage sofort.']},
+  {v:'1.2', date:'2026-12-24', items:['Ein Monat, der noch nicht gestartet ist, übernimmt Änderungen an der Budgetvorlage sofort.', '«Was ist neu» zeigt nur die aktuelle Version. Frühere Versionen siehst du auf Wunsch.']},
   {v:'1.1', date:'2026-12-24', items:[
     'Fällige Rückstellungen werden beim Monatsstart mit der Einzahlung aufs Rückstellungskonto verrechnet. Du siehst den Betrag schon bei «Rechnungen bezahlen».',
     'Im Betragsfeld rechnen: «500 + 150» ergibt CHF 650.00. Auf dem iPhone mit der Taste «+» neben dem Feld.',
@@ -1620,8 +1620,12 @@ const ACT = {
   scrim(el,e){ if(e.target===el) Sheet.close(); },
   exportJson(){ offerFile('BudgetBuddy Sicherung '+stamp()+'.json', 'application/json', exportJsonText()); },
   theme(el){ state.settings.theme=el.dataset.v; applyTheme(); saveSettings(); render(); },
-  changelog(){ Sheet.open({title:'Was ist neu', done:'Fertig', noCancel:true, onDone(){ Sheet.close(); }, body(){
-    return CHANGELOG.map(c=>'<div class="sec-title">Version '+esc(c.v)+'<small>'+(c.date?fmtDate(new Date(c.date)):'in Arbeit')+'</small></div><div class="list">'+c.items.map(t=>'<div class="note">'+esc(t)+'</div>').join('')+'</div>').join(''); }}); },
+  /* Zeigt nur die aktuelle Version. Frühere Versionen erst auf Wunsch. */
+  changelog(){ const F={all:false}; Sheet.open({title:'Was ist neu', done:'Fertig', noCancel:true, F, onDone(){ Sheet.close(); }, body(){
+    const list=F.all ? CHANGELOG : CHANGELOG.slice(0,1);
+    return list.map(c=>'<div class="sec-title">Version '+esc(c.v)+'<small>'+(c.date?fmtDate(new Date(c.date)):'in Arbeit')+'</small></div><div class="list">'+c.items.map(t=>'<div class="note">'+esc(t)+'</div>').join('')+'</div>').join('')
+      +(!F.all && CHANGELOG.length>1 ? '<button class="link" data-act="changelogAll">Frühere Versionen anzeigen</button>' : ''); }}); },
+  changelogAll(){ const v=Sheet.top(); if(!v||!v.F) return; v.F.all=true; Sheet.refresh(); },
   async logout(){ const c=await ask('Abmelden?', 'Deine Daten bleiben gespeichert.', [{v:'yes',label:'Abmelden',style:'danger'},{v:'no',label:'Abbrechen',style:'plain'}]); if(c!=='yes') return; await DB.logout(); location.reload(); }
 };
 document.addEventListener('click', e=>{

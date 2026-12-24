@@ -91,3 +91,6 @@
 
 ## 24.12.2026 – 1.2 Test 1
 - Nicht gestartete Monate folgen der Budgetvorlage (`syncDraft` bei jedem `savePlan` und beim Laden). Erhalten: einmalige Ausgaben, `monthOnly`-Beträge («Nur im <Monat> ändern»), bestätigter Lohn, bezahlte Rechnungen, offene aus dem Vormonat, ausserordentliche. Bei Änderung: «Geld verteilen» und «Rückstellungskonto prüfen» neu bestätigen.
+
+## 24.12.2026 – Release 1.2
+- Aaron hat 1.2 freigegeben. Dazu: «Was ist neu» nur aktuelle Version, Button «Frühere Versionen anzeigen».
