@@ -55,7 +55,7 @@ with sync_playwright() as p:
     ok('Gespeichert in bb_plans (fertig eingerichtet)', d.get('bb_plans',{}).get('privat',{}).get('ready') is True)
     ok('Aktueller Monat in bb_months angelegt', ('privat-'+key) in d.get('bb_months',{}))
     # Nicht gestarteter Monat folgt der Vorlage
-    r=pg.evaluate("""()=>{ const P=__bb.state.plan; P.items.push({id:'etf',kind:'saving',type:'fix',name:'ETF',amount:0,account:'a_salary'}); __bb.savePlan();
+    r=pg.evaluate("""()=>{ const P=__bb.state.plan; P.items.push({id:'etf',kind:'saving',type:'fix',name:'ETF',amount:0,account:'a_salary'}); __bb.saveTemplate();
       const m=Object.values(__bb.state.months).find(x=>x.status==='draft'); return !!m.items.find(i=>i.id==='etf'); }""")
     ok('Nicht gestarteter Monat übernimmt neue Position aus der Vorlage', r)
     log=pg.evaluate("()=>window.__mockLog")

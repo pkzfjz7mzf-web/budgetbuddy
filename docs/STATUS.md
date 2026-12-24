@@ -94,3 +94,9 @@
 
 ## 24.12.2026 – Release 1.2
 - Aaron hat 1.2 freigegeben. Dazu: «Was ist neu» nur aktuelle Version, Button «Frühere Versionen anzeigen».
+
+## 24.12.2026 – 1.3: Geldfluss-Modell
+- Paket A: `flows(m)` als einzige Quelle (Überweisungen, Verrechnung, Reservenkonto, Budgetrest). Vergleich alt/neu über 7 Szenarien identisch.
+- Paket B: 5 Schritte, Rechnungen prüfen (Betrag, Jetzt/Später, Ausgleich), Übertrag verrechnet, holen zuerst, Ausgleich Rückstellungskonto aus Reservenkonto oder Budget.
+- `syncDrafts` nur noch bei Änderungen an Positionen der Vorlage (`saveTemplate`), nicht bei jedem `savePlan`.
+- Neu: `docs/GELDFLUSS.md`, `tools/test_model.py` (Pflicht-Szenarien).

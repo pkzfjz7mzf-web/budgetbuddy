@@ -299,7 +299,13 @@ details.how p{margin:6px 0 0}
 'use strict';
 const APP_VERSION = '1.3';
 const CHANGELOG = [
-  {v:'1.3', date:null, items:[]},
+  {v:'1.3', date:null, items:[
+    'Monatsstart in 5 Schritten: Lohn bestätigen, Rechnungen prüfen, Geld verteilen, Rechnungen bezahlen, Rückstellungskonto prüfen. Zuerst entscheiden, dann Geld bewegen.',
+    'Rechnungsbetrag korrigierbar. Bei einer Abweichung wählst du, woher der Ausgleich kommt oder wohin der Überschuss geht.',
+    'Rechnungen «Später»: Das Geld bleibt auf dem Rückstellungskonto, bis du bezahlst.',
+    'Übertrag wird mit der Überweisung verrechnet: Der Restbetrag bleibt auf dem Konto des Budgets.',
+    'Bei «Geld verteilen» steht «holen» zuoberst.',
+    'Abweichung beim Rückstellungskonto: Ausgleich aus dem Reservenkonto oder einem Budget.']},
   {v:'1.2', date:'2026-12-24', items:['Ein Monat, der noch nicht gestartet ist, übernimmt Änderungen an der Budgetvorlage sofort.', '«Was ist neu» zeigt nur die aktuelle Version. Frühere Versionen siehst du auf Wunsch.']},
   {v:'1.1', date:'2026-12-24', items:[
     'Fällige Rückstellungen werden beim Monatsstart mit der Einzahlung aufs Rückstellungskonto verrechnet. Du siehst den Betrag schon bei «Rechnungen bezahlen».',
@@ -388,8 +394,8 @@ function makeBills(items, key, carried){
   for(const it of items){
     if(it.kind!=='expense' && it.kind!=='saving') continue;
     const pay=normPay(it.pay);
-    if(it.type==='reserve' && isDue(it,m)) out.push({id:uid(), item:it.id, name:it.name, amount:r2(+it.total||0), pay:pay||'manual', src:'reserve', paid:pay==='auto', netted:true});
-    else if(it.type==='fix' && pay==='manual' && !it.once) out.push({id:uid(), item:it.id, name:it.name, amount:monthly(it), pay:'manual', src:'fix', paid:false});
+    if(it.type==='reserve' && isDue(it,m)) out.push({id:uid(), item:it.id, name:it.name, amount:r2(+it.total||0), planned:r2(+it.total||0), pay:pay||'manual', src:'reserve', paid:pay==='auto', netted:true});
+    else if(it.type==='fix' && pay==='manual' && !it.once) out.push({id:uid(), item:it.id, name:it.name, amount:monthly(it), planned:monthly(it), pay:'manual', src:'fix', paid:false});
   }
   const old=(carried||[]).filter(b=>!b.paid && !isAuto(b)).map(b=>Object.assign({}, b, {from:b.from||null}));
   return out.concat(old);
@@ -399,7 +405,7 @@ function manualBills(m){ return (m.bills||[]).filter(b=>!isAuto(b)); }
 function provisionSoll(month){
   const m=mParse(month.key).m; let s=0;
   for(const it of month.items) if(isReserveItem(it)) s+=monthly(it)*offset(it,m);
-  for(const b of month.bills||[]) if(!b.paid && !isAuto(b) && !b.netted && (b.src||'reserve')==='reserve') s+=+b.amount||0;
+  for(const b of month.bills||[]) if(!b.paid && !isAuto(b) && !b.netted && (b.src||'reserve')==='reserve') s+=billPlanned(b);
   return r2(s);
 }
 function prevMonth(month){ return state.months[PLAN_ID+'-'+mAdd(month.key,-1)] || null; }
@@ -454,16 +460,27 @@ function suggestAccount(kind, type){
 const EXT='ext';
 function flows(m){
   const F=[], sal=roles().salary, prov=roles().provision;
-  const push=(from, to, amount, kind, label, ref, budget)=>{ amount=r2(amount); if(amount>0 && from && to && from!==to) F.push({from, to, amount, kind, label, ref, budget:budget||null}); };
+  /* Gleiche Von- und Nach-Konten ergeben keine Überweisung. Sie werden nur behalten, wenn sie ein Budget belasten (für den Budgetrest). */
+  const push=(from, to, amount, kind, label, ref, budget)=>{ amount=r2(amount); if(amount>0 && from && to && (from!==to || budget)) F.push({from, to, amount, kind, label, ref, budget:budget||null}); };
   for(const it of m.items){
-    if(it.kind==='income'){ push(EXT, it.account||sal, monthly(it), 'income', it.name, it.id); continue; }
+    /* Minderbetrag einer Rechnung, der neu verteilt wird: Das Geld liegt schon auf dem Lohnkonto. */
+    if(it.kind==='income'){ if(!it.adj) push(EXT, it.account||sal, monthly(it), 'income', it.name, it.id); continue; }
     let v=monthly(it);
     /* Teilbetrag auf anderem Konto, z. B. für Twint auf dem Lohnkonto */
     if(it.split && +it.split.amount>0){ const s=Math.min(v, +it.split.amount); push(sal, it.split.account, s, 'budget', it.name, it.id); v=r2(v-s); }
     push(sal, itemAccount(it), v, isReserveItem(it)?'provision':'budget', it.name, it.id);
   }
-  /* Fällige Rückstellungen: Das Geld kommt vom Rückstellungskonto aufs Lohnkonto, bezahlt wird vom Lohnkonto. */
-  for(const b of provisionNets(m)) push(prov, sal, +b.amount||0, 'provisionBill', b.name, b.id);
+  /* Übertrag: Der Restbetrag liegt noch auf dem Konto des Budgets und wird mit der neuen Überweisung verrechnet. */
+  if(m.carryNet){ const pm=prevMonth(m), rest=pm && pm.close && pm.close.rest;
+    if(rest) for(const [id,v] of Object.entries(rest)){ const it=(pm.items||[]).find(x=>x.id===id); if(it) push(it.account||sal, sal, +v||0, 'carry', 'Übertrag '+it.name, id); } }
+  /* Fällige Rückstellungen: Das Geld (geplanter Betrag) kommt vom Rückstellungskonto aufs Lohnkonto, bezahlt wird vom Lohnkonto. */
+  for(const b of provisionNets(m)) push(prov, sal, billPlanned(b), 'provisionBill', b.name, b.id);
+  /* Rechnung anders als geplant: Ausgleich aus der gewählten Quelle oder Überschuss ans gewählte Ziel. «Neu einplanen/verteilen» läuft über eine Position im Monat. */
+  for(const b of m.bills||[]){
+    const d=billDiff(b), via=b.adjust && b.adjust.via; if(!d || !via || via==='plan') continue;
+    if(d>0){ if(via==='reserve') push(roles().reserve, sal, d, 'billFix', b.name, b.id); else { const it=m.items.find(x=>x.id===via); if(it) push(it.account||sal, sal, d, 'billFix', b.name, b.id, it.id); } }
+    else if(via==='reserve') push(sal, roles().reserve, -d, 'billFix', b.name, b.id);
+  }
   /* Ausserordentliche Rechnungen: verrechnet = über das Lohnkonto, sonst direkt von der Quelle bezahlt. */
   for(const b of extras(m)){
     const it=sourceItem(m, b.source); if(!it) continue;
@@ -471,31 +488,45 @@ function flows(m){
     if(b.netted) push(it.account, sal, +b.amount||0, 'extra', b.name, b.id, budget);
     else push(it.account||sal, EXT, +b.amount||0, 'extraDirect', b.name, b.id, budget);
   }
-  /* Ausgleich beim Rückstellungskonto über das Reservenkonto */
-  const pf=provisionFixAmount(m), res=roles().reserve;
-  if(pf<0) push(res, prov, -pf, 'provisionFix', 'Ausgleich Rückstellungskonto', 'provision');
+  /* Ausgleich beim Rückstellungskonto (nach dem Verteilen): fehlt Geld, aus Reservenkonto oder Budget; zu viel geht ans Reservenkonto. */
+  const pf=provisionFixAmount(m), res=roles().reserve, via=(m.start && m.start.provision && m.start.provision.via) || 'reserve';
+  if(pf<0){ if(via==='reserve') push(res, prov, -pf, 'provisionFix', 'Ausgleich Rückstellungskonto', 'provision');
+            else { const it=m.items.find(x=>x.id===via); if(it) push(it.account||sal, prov, -pf, 'provisionFix', 'Ausgleich Rückstellungskonto', 'provision', it.id); } }
   if(pf>0) push(prov, res, pf, 'provisionFix', 'Ausgleich Rückstellungskonto', 'provision');
   return F;
 }
-function provisionFixAmount(month){ const p=month.start && month.start.provision; return p && p.balanced && reserveAccount() ? r2(p.ist-p.soll) : 0; }
-const START_KINDS=['budget','provision','provisionBill','extra'];
+function provisionFixAmount(month){ const p=month.start && month.start.provision; if(!p || !p.balanced) return 0; const via=p.via||'reserve'; return (via==='reserve' && !reserveAccount()) ? 0 : r2(p.ist-p.soll); }
+/* Rechnungsbetrag: geplant (aus der Vorlage) und tatsächlich (amount). Abweichung nur bei Rechnungen dieses Monats. */
+function billPlanned(b){ return r2(b.planned!=null ? b.planned : b.amount); }
+function billDiff(b){ return (b.from || b.src==='extra' || b.planned==null) ? 0 : r2((+b.amount||0)-b.planned); }
+const START_KINDS=['budget','provision','provisionBill','extra','carry','billFix'];
 /* Was vom Lohnkonto auf andere Konten überwiesen (oder von dort geholt) werden muss, pro Konto verrechnet. */
 function transfersOf(m){
   const sal=roles().salary, groups={};
   const grp=acc=> groups[acc] || (groups[acc]={account:acc, name:accName(acc)||'Unbekanntes Konto', amount:0, items:[]});
   for(const f of flows(m)){
     if(!START_KINDS.includes(f.kind)) continue;
+    if(f.from===f.to) continue;
     if(f.from===sal && f.to!==EXT){ const g=grp(f.to); g.amount=r2(g.amount+f.amount); g.items.push({name:f.label, amount:f.amount}); }
     else if(f.to===sal && f.from!==EXT){ const g=grp(f.from); g.amount=r2(g.amount-f.amount); (g.nets=g.nets||[]).push({name:f.label, amount:f.amount}); }
   }
-  return Object.values(groups).filter(g=>g.amount!==0).sort((a,b)=>b.amount-a.amount);
+  /* «Holen» zuerst: Das Geld muss auf dem Lohnkonto sein, bevor es weitergeht und Rechnungen bezahlt werden. */
+  return Object.values(groups).filter(g=>g.amount!==0).sort((a,b)=>(a.amount<0)!==(b.amount<0) ? (a.amount<0?-1:1) : Math.abs(b.amount)-Math.abs(a.amount));
+}
+/* Was nach dem Verteilen und Bezahlen auf dem Lohnkonto bleibt. Muss ≥ 0 sein (Rechnungen gedeckt). */
+function salaryAfter(m){
+  const sal=roles().salary, start=netFlow(m, sal, ['income'].concat(START_KINDS));
+  const paid=(m.bills||[]).filter(b=>!b.later && !b.from && (b.src!=='extra' || b.netted || b.source==='plan')).reduce((a,b)=>a+(+b.amount||0),0);
+  /* Was von jeder Position auf dem Lohnkonto bleibt (Budget minus Überweisungen). Manuelle Rechnungen zählen oben als bezahlt. */
+  const fl=flows(m), outOf=id=>fl.filter(f=>f.ref===id && f.from===sal && f.to!==sal && (f.kind==='budget'||f.kind==='provision')).reduce((a,f)=>a+f.amount,0);
+  const billed=new Set((m.bills||[]).filter(b=>!b.from && !b.later && b.item).map(b=>b.item));
+  const stay=m.items.filter(it=>it.kind!=='income' && !it.adj && !billed.has(it.id)).reduce((a,it)=>a+monthly(it)-outOf(it.id),0);
+  return r2(start - paid - stay);
 }
 /* Summe der Flüsse in ein Konto minus aus dem Konto, optional nur bestimmte Arten. */
 function netFlow(m, acc, kinds){ return r2(flows(m).filter(f=>!kinds || kinds.includes(f.kind)).reduce((a,f)=>a+(f.to===acc?f.amount:0)-(f.from===acc?f.amount:0),0)); }
 function provisionInflow(m){ const prov=roles().provision; return r2(flows(m).filter(f=>f.kind==='provision' && f.to===prov).reduce((a,f)=>a+f.amount,0)); }
 function provisionNet(m){ return netFlow(m, roles().provision, START_KINDS); }
-function reserveDeposit(m){ const r=roles().reserve; return r2(flows(m).filter(f=>f.kind==='budget' && f.to===r).reduce((a,f)=>a+f.amount,0)); }
-function provisionFix(month){ return provisionFixAmount(month); }
 /* Erwarteter Stand des Reservenkontos am Monatsende: letzter bekannter Stand plus alle Flüsse des Monats. */
 function reserveSoll(month){ const r=roles().reserve; return r ? r2(lastReserveIst(month) + netFlow(month, r)) : 0; }
 /* Was von einem Budget im Monat noch übrig ist, nachdem Rechnungen daraus bezahlt wurden. */
@@ -525,7 +556,7 @@ function curMonth(){ return monthsSorted().filter(m=>m.status!=='closed').pop() 
 function newMonth(key, carryIn, carriedBills){
   const items=clone(state.plan.items);
   return {v:1, id:PLAN_ID+'-'+key, plan:PLAN_ID, key, status:'draft', items, carryIn:r2(carryIn||0),
-    bills:makeBills(items, key, carriedBills), start:{salary:false, bills:false, transfers:false, sent:{}, provision:null}, close:{rest:null, reserve:null}, createdAt:Date.now()};
+    bills:makeBills(items, key, carriedBills), carryNet:true, start:{salary:false, review:false, transfers:false, sent:{}, pay:false, provision:null}, close:{rest:null, reserve:null}, createdAt:Date.now()};
 }
 
 /* ---------- Daten: Supabase, Zwischenspeicher im Browser ---------- */
@@ -587,7 +618,9 @@ const DB = {
     finally{ this.busy=false; renderSync(); if(this.pending.size && !this.err){ clearTimeout(this.timer); this.timer=setTimeout(()=>this.flush(), 300); } }
   }
 };
-function savePlan(){ DB.put('plans', PLAN_ID, state.plan); syncDrafts(); }
+function savePlan(){ DB.put('plans', PLAN_ID, state.plan); }
+/* Änderung an Positionen der Budgetvorlage: auch nicht gestartete Monate nachführen. */
+function saveTemplate(){ savePlan(); syncDrafts(); }
 /* Ein Monat, der noch nicht gestartet ist, folgt der Budgetvorlage: neue, geänderte und gelöschte Positionen samt fälliger Rechnungen.
    Erhalten bleiben: einmalige Ausgaben, Beträge mit «Nur im <Monat> ändern» (monthOnly), bestätigter Lohn, ausserordentliche und offene Rechnungen aus dem Vormonat.
    Ändert sich etwas, müssen «Geld verteilen» und «Rückstellungskonto prüfen» nochmals bestätigt werden. */
@@ -603,14 +636,18 @@ function syncDraft(m){
     }
     items.push(it);
   }
-  (m.items||[]).filter(i=>i.once).forEach(i=>items.push(i));
   const prev=new Map((m.bills||[]).filter(b=>!b.from && b.src!=='extra').map(b=>[b.item,b]));
-  const fresh=makeBills(items.filter(i=>!i.once), m.key, []).map(b=>{ const q=prev.get(b.item); if(q){ b.id=q.id; if(!isAuto(b)) b.paid=!!q.paid; } return b; });
+  /* Geprüfte Angaben zu einer Rechnung bleiben: bezahlt, Später, korrigierter Betrag und Ausgleich. */
+  const fresh=makeBills(items.filter(i=>!i.once), m.key, []).map(b=>{ const q=prev.get(b.item); if(q){ b.id=q.id; if(!isAuto(b)) b.paid=!!q.paid;
+      if(q.planned!=null && r2(q.amount)!==r2(q.planned)) b.amount=q.amount;
+      ['later','netted','adjust'].forEach(k=>{ if(k in q) b[k]=q[k]; else delete b[k]; }); } return b; });
   const bills=fresh.concat((m.bills||[]).filter(b=>b.from || b.src==='extra'));
+  /* Einmalige Positionen bleiben, ausser sie gehören zum Ausgleich einer Rechnung, die es nicht mehr gibt. */
+  (m.items||[]).filter(i=>i.once && (!i.adj || bills.some(b=>b.id===i.adj))).forEach(i=>items.push(i));
   if(canon(items)===canon(m.items||[]) && canon(bills)===canon(m.bills||[])) return false;
-  const newOpen=fresh.some(b=>!isAuto(b) && !b.paid && !prev.has(b.item));
+  const newOpen=fresh.some(b=>!b.paid && !prev.has(b.item));
   m.items=items; m.bills=bills;
-  m.start=m.start||{}; m.start.transfers=false; m.start.sent={}; m.start.provision=null; if(newOpen) m.start.bills=false;
+  m.start=m.start||{}; m.start.transfers=false; m.start.sent={}; m.start.provision=null; if(newOpen){ m.start.review=false; m.start.pay=false; }
   return true;
 }
 function syncDrafts(){ Object.values(state.months).forEach(m=>{ if(syncDraft(m)) saveMonth(m); }); }
@@ -688,7 +725,7 @@ function render(){
 function billRow(b, monthId){
   if(isAuto(b)) return '<div class="row"><span class="check auto">'+ic('repeat')+'</span><span class="main"><span class="t">'+esc(b.name)+'</span><span class="s">Automatisch</span></span><span class="v">'+chf(b.amount)+'</span></div>';
   const m=state.months[monthId];
-  const sub = b.from ? 'Offen aus '+mName(b.from) : (b.src==='extra' && m ? sourceLabel(m,b) : 'Manuell');
+  const sub = b.from ? 'Offen aus '+mName(b.from) : (b.src==='extra' && m ? sourceLabel(m,b) : (b.later && !b.paid && b.src==='reserve') ? 'Später · Hol zuerst '+chf(b.amount)+' vom Rückstellungskonto' : b.later ? 'Später' : 'Manuell');
   if(b.src==='extra' && !b.from) return '<div class="row split"><button role="checkbox" aria-checked="'+(b.paid?'true':'false')+'" aria-label="'+esc(b.name)+' bezahlt" data-act="toggleBill" data-month="'+monthId+'" data-bill="'+b.id+'"><span class="check">'+ic('check')+'</span></button>'
     + '<button class="edit" data-act="editBill" data-month="'+monthId+'" data-bill="'+b.id+'"><span class="main"><span class="t">'+esc(b.name)+'</span><span class="s">'+sub+'</span></span><span class="v">'+chf(b.amount)+'</span>'+ic('right','chev')+'</button></div>';
   return '<button class="row" role="checkbox" aria-checked="'+(b.paid?'true':'false')+'" data-act="toggleBill" data-month="'+monthId+'" data-bill="'+b.id+'">'
@@ -815,13 +852,15 @@ function viewMonth(m){
   let side='', main='';
   if(m.status==='draft'){
     const st=m.start||{}, p=st.provision;
-    const ready = st.salary && st.bills && st.transfers && p && avail===0;
+    const ready = st.salary && st.review && st.transfers && st.pay && p && avail===0;
+    const canMove = st.salary && st.review && avail===0;
     side+=availHtml(avail);
     side+='<div class="sec-title">Start-Schritte</div><div class="list steps">'
       + stepRow(1, st.salary, 'Lohn bestätigen', (st.salary?'':'Erwartet: ')+chf(sums(m.items).inc)+(st.salary?' bestätigt':''), 'stepSalary', m.id)
-      + stepRow(2, st.bills, 'Rechnungen bezahlen', billsSummary(m), 'stepBills', m.id)
-      + stepRow(3, st.transfers && avail===0, 'Geld verteilen', transfersSummary(m, avail), 'stepTransfers', m.id, avail!==0)
-      + stepRow(4, !!p, 'Rückstellungskonto prüfen', p?provSummary(p):'Sollte '+chf(provisionSoll(m))+' zeigen', 'stepProvision', m.id)
+      + stepRow(2, st.review, 'Rechnungen prüfen', reviewSummary(m), 'stepReview', m.id)
+      + stepRow(3, st.transfers && canMove, 'Geld verteilen', canMove ? transfersSummary(m) : 'Möglich, sobald Schritt 1–2 erledigt sind und alles verteilt ist', 'stepTransfers', m.id, !canMove)
+      + stepRow(4, st.pay, 'Rechnungen bezahlen', billsSummary(m), 'stepPay', m.id)
+      + stepRow(5, !!p, 'Rückstellungskonto prüfen', p?provSummary(p,m):'Sollte '+chf(provisionSoll(m))+' zeigen', 'stepProvision', m.id)
       + '</div>';
     side+='<button class="btn wide" style="margin-top:16px" data-act="startMonth" data-id="'+m.id+'"'+(ready?'':' disabled')+'>Monat starten</button>';
     if(!ready) side+='<p class="hint">'+startBlocker(m, avail)+'</p>';
@@ -855,22 +894,27 @@ function viewMonth(m){
   }
   return h+'<div class="grid2"><div>'+main+'</div><div class="side">'+side+'</div></div>';
 }
-function transfersSummary(m, avail){
-  if(avail!==0) return 'Möglich, sobald alles verteilt ist';
+function transfersSummary(m){
   const list=transfersOf(m), sent=m.start.sent||{};
   if(!list.length) return 'Keine Überweisungen nötig';
   const open=list.filter(t=>!sent[t.account]);
   if(m.start.transfers) return open.length ? open.length+' offen' : 'Alle '+list.length+' erledigt';
   return list.length+(list.length===1?' Überweisung':' Überweisungen')+' · '+chf(list.reduce((a,t)=>a+Math.max(0,t.amount),0));
 }
+/* Rechnungen, die du in Schritt 4 bezahlst: manuelle, nicht auf «Später» gestellt. */
+function payBills(m){ return manualBills(m).filter(b=>!b.later); }
+function reviewSummary(m){
+  const b=m.bills||[]; if(m.start.review) return 'Geprüft';
+  return b.length ? b.length+(b.length===1?' Rechnung':' Rechnungen')+' · '+chf(b.reduce((a,x)=>a+(+x.amount||0),0)) : 'Keine Rechnungen fällig';
+}
 function billsSummary(m){
-  const b=manualBills(m); if(!b.length) return 'Keine Rechnungen fällig';
+  const b=payBills(m); if(!b.length) return 'Keine Rechnungen fällig';
   const open=b.filter(x=>!x.paid);
   return open.length ? open.length+' offen · '+chf(open.reduce((a,x)=>a+x.amount,0)) : 'Alle '+b.length+' erledigt';
 }
 function startBlocker(m, avail){
   const st=m.start||{}, miss=[];
-  if(!st.salary) miss.push('Lohn bestätigen'); if(!st.bills) miss.push('Rechnungen bezahlen'); if(!st.transfers) miss.push('Geld verteilen'); if(!st.provision) miss.push('Rückstellungskonto prüfen');
+  if(!st.salary) miss.push('Lohn bestätigen'); if(!st.review) miss.push('Rechnungen prüfen'); if(!st.transfers) miss.push('Geld verteilen'); if(!st.pay) miss.push('Rechnungen bezahlen'); if(!st.provision) miss.push('Rückstellungskonto prüfen');
   let s = miss.length ? 'Noch offen: '+miss.join(', ')+'. ' : '';
   if(avail>0) s+='Verteile noch '+chf(avail)+', zum Beispiel aufs Sparen oder in ein flexibles Budget.';
   else if(avail<0) s+='Du hast '+chf(-avail)+' zu viel verteilt. Kürze eine Position.';
@@ -919,7 +963,11 @@ function noteSheet(note, key){
       savePlan(); Sheet.close();
     }};
 }
-function provSummary(p){ const d=r2(p.ist-p.soll); return d===0 ? 'Stand bestätigt' : chf(Math.abs(d))+(d<0?' weniger':' mehr')+' als erwartet'+(p.balanced&&reserveAccount()?' · mit '+esc(reserveAccount().name)+' ausgeglichen':''); }
+function provSummary(p, m){
+  const d=r2(p.ist-p.soll); if(d===0) return 'Stand bestätigt';
+  const via = p.via==='reserve' || (!p.via && d>0) ? reserveAccount() : (m && p.via ? m.items.find(x=>x.id===p.via) : null);
+  return chf(Math.abs(d))+(d<0?' weniger':' mehr')+' als erwartet'+(p.balanced && via ? ' · mit '+esc(via.name)+' ausgeglichen' : '');
+}
 function accountsHtml(m){
   return '<div class="sec-title">Erwartete Kontostände</div><div class="list">'
     + '<div class="calc"><span>Rückstellungskonto</span><span class="v">'+chf(provisionSoll(m))+'</span></div>'
@@ -1172,7 +1220,7 @@ function itemSheet(kind, item){
       const items=state.plan.items;
       const i=items.findIndex(x=>x.id===it.id);
       if(i>=0) items[i]=it; else items.push(it);
-      savePlan(); Sheet.pop();
+      saveTemplate(); Sheet.pop();
     }};
 }
 
@@ -1207,7 +1255,7 @@ function posSheet(m, item){
       }
       const it=m.items.find(x=>x.id===F.id);
       if(it){ it.amount=a; if(F.once) it.name=F.name; if(!F.once && tpl && !alsoTpl && r2(monthly(tpl))!==a) it.monthOnly=true; if(alsoTpl) delete it.monthOnly; (m.bills||[]).forEach(b=>{ if(b.item===it.id && b.src==='fix' && !b.paid && !b.from) b.amount=a; }); } else m.items.push({id:F.id, kind:'expense', type:'fix', pay:'bill', once:true, name:F.name, amount:a});
-      if(alsoTpl && tpl){ tpl.amount=a; delete tpl.yearly; savePlan(); }
+      if(alsoTpl && tpl){ tpl.amount=a; delete tpl.yearly; saveTemplate(); }
       saveMonth(m); Sheet.close();
     }};
 }
@@ -1250,13 +1298,73 @@ function salarySheet(m){
       m.start.salary=true; saveMonth(m); Sheet.close();
     }};
 }
-function billsSheet(m){
-  return {title:'Rechnungen '+mName(m.key), cancel:'Schliessen',
+/* Schritt 2: Rechnungen prüfen. Betrag, Jetzt oder Später, Ausgleich bei Abweichung, ausserordentliche Rechnungen. Bezahlt wird erst in Schritt 4. */
+function reviewRow(b, m){
+  const d=billDiff(b);
+  const sub = b.from ? 'Offen aus '+mName(b.from) : b.src==='extra' ? sourceLabel(m,b) : [PAY_LABEL[normPay(b.pay)], b.later?'Später':'', d?'Geplant '+chf(b.planned):''].filter(Boolean).join(' · ');
+  return '<button class="row" data-act="reviewBill" data-month="'+m.id+'" data-bill="'+b.id+'"><span class="main"><span class="t">'+esc(b.name)+'</span><span class="s">'+sub+'</span></span><span class="v">'+chf(b.amount)+'</span>'+ic('right','chev')+'</button>';
+}
+function reviewSheet(m){
+  return {title:'Rechnungen prüfen', cancel:'Schliessen',
     body(){
-      const b=m.bills||[], open=manualBills(m).filter(x=>!x.paid), add=addRow('addBill','','Rechnung hinzufügen').replace('data-kind=""','data-id="'+m.id+'"');
-      if(!b.length) return '<div class="list"><div class="empty">Im '+mName(m.key)+' sind keine Rechnungen fällig.</div>'+add+'</div>'
+      const b=m.bills||[], add=addRow('addBill','','Rechnung hinzufügen').replace('data-kind=""','data-id="'+m.id+'"');
+      return provisionNetNote(m)+'<div class="list">'+(b.length?b.map(x=>reviewRow(x,m)).join(''):'<div class="empty">Im '+mName(m.key)+' sind keine Rechnungen fällig.</div>')+add+'</div>'
+        +'<button class="btn wide" style="margin-top:16px" data-act="reviewDone" data-id="'+m.id+'">Schritt abschliessen</button>';
+    }};
+}
+function billReviewSheet(m, b){
+  const locked = !!(m.start.transfers || b.from), auto=isAuto(b), pa=roleAccount('provision'), r=reserveAccount();
+  const F={raw:{}, amount:b.amount, later:b.later?'later':'now', via:(b.adjust&&b.adjust.via)||null};
+  const diff=()=>{ const a=amtVal(F,'amount'); return (a===null||Number.isNaN(a)) ? 0 : r2(a-billPlanned(b)); };
+  const opts=d=> d>0 ? [].concat(r?[['reserve',r.name]]:[], flexItems(m.items).map(it=>[it.id,it.name]), [['plan','Neu einplanen']]) : [].concat(r?[['reserve',r.name]]:[], [['plan','Neu verteilen']]);
+  const viaHint=d=>{
+    if(!F.via || !d) return '';
+    if(F.via==='plan') return d>0 ? 'Du verteilst den Betrag beim Planen.' : 'Der Betrag kommt zu «Noch zu verteilen».';
+    if(F.via==='reserve') return d>0 ? 'Wird in «Geld verteilen» vom «'+esc(r.name)+'» geholt.' : 'Geht in «Geld verteilen» ans «'+esc(r.name)+'».';
+    const it=m.items.find(x=>x.id===F.via); return it ? 'Für '+esc(it.name)+' bleiben im '+mName(m.key)+' '+chf(flexLeft(m,it)-(b.adjust&&b.adjust.via===it.id?0:d))+'.' : '';
+  };
+  return {title:b.name, done:locked?null:'Sichern', cancel:locked?'Schliessen':'Abbrechen', F,
+    body(){
+      if(locked) return '<div class="list"><div class="calc"><span>Betrag</span><span class="v">'+chf(b.amount)+'</span></div>'
+        +(b.planned!=null&&billDiff(b)?'<div class="calc"><span>Geplant</span><span class="v">'+chf(b.planned)+'</span></div>':'')+'</div>'
+        +'<p class="hint">'+(b.from?'Offen aus '+mName(b.from)+'.':'Nach dem Verteilen nicht mehr änderbar.')+'</p>';
+      let h='<div class="list">'+fAmt(F,'amount','Betrag');
+      if(!auto){
+        h+=fSeg('Wann bezahlst du?','later',[['now','Jetzt'],['later','Später']],F.later);
+        h+='<small class="fhint" style="display:block;padding:0 16px 10px">'+(F.later==='later' ? (b.src==='reserve'?'Das Geld bleibt auf dem Rückstellungskonto, bis du bezahlst.':'Erscheint in Today, bis du bezahlst.') : 'Bezahlst du in Schritt 4.')+'</small>';
+      }
+      h+='</div><p class="hint">Geplant: '+chf(billPlanned(b))+'</p><div data-out="adj"></div>'+errBox(F);
+      return h;
+    },
+    update(){
+      const d = F.later==='later' ? 0 : diff();
+      if(!d){ out('adj',''); return; }
+      const o=opts(d);
+      out('adj', '<div class="sec-title">'+(d>0?'Ausgleichen aus':'Überschuss an')+'<small>'+chf(Math.abs(d))+'</small></div><div class="list"><div class="chips" role="radiogroup">'
+        +o.map(([v,l])=>'<button type="button" class="chipbtn" role="radio" aria-checked="'+(F.via===v)+'" data-act="fset" data-f="via" data-v="'+esc(v)+'">'+esc(l)+'</button>').join('')+'</div></div>'
+        +'<p class="hint">'+viaHint(d)+'</p>');
+    },
+    onDone(){
+      const a=amtVal(F,'amount'); if(!(a>0)){ F.err='Bitte gib einen gültigen Betrag ein.'; return Sheet.refresh(); }
+      const later = !auto && F.later==='later', d = later ? 0 : r2(a-billPlanned(b));
+      if(d && !opts(d).some(([v])=>v===F.via)){ F.err = d>0 ? 'Wähle, woher der Ausgleich kommt.' : 'Wähle, wohin der Überschuss geht.'; return Sheet.refresh(); }
+      b.amount=a; b.later=later; if(b.src==='reserve') b.netted=!later;
+      b.adjust = d ? {via:F.via} : null; if(!b.adjust) delete b.adjust;
+      m.items=m.items.filter(x=>x.adj!==b.id);
+      if(d && F.via==='plan'){ const sal=salaryAccount();
+        m.items.push(d>0 ? {id:uid(), kind:'expense', type:'fix', once:true, name:b.name+' (Mehrbetrag)', amount:d, account:sal&&sal.id, adj:b.id}
+                         : {id:uid(), kind:'income', once:true, name:b.name+' (Minderbetrag)', amount:-d, account:sal&&sal.id, adj:b.id}); }
+      saveMonth(m); Sheet.pop();
+    }};
+}
+/* Schritt 4: Rechnungen bezahlen. Das Geld liegt nach «Geld verteilen» auf dem Lohnkonto. */
+function billsSheet(m){
+  return {title:'Rechnungen bezahlen', cancel:'Schliessen',
+    body(){
+      const b=payBills(m), open=b.filter(x=>!x.paid);
+      if(!b.length) return '<div class="list"><div class="empty">Keine Rechnungen zu bezahlen.</div></div>'
         +'<button class="btn wide" style="margin-top:16px" data-act="billsDone" data-id="'+m.id+'">Schritt abschliessen</button>';
-      let h=provisionNetNote(m)+'<div class="list">'+b.map(x=>billRow(x,m.id)).join('')+add+'</div>';
+      let h='<div class="list">'+b.map(x=>billRow(x,m.id)).join('')+'</div>';
       if(open.length){
         h+='<button class="btn wide" style="margin-top:16px" data-act="billsAllPaid" data-id="'+m.id+'">Alle als bezahlt markieren</button>'
           +'<button class="btn plain wide" style="margin-top:10px" data-act="billsDone" data-id="'+m.id+'">Mit '+open.length+' offenen fortfahren</button>'
@@ -1265,21 +1373,24 @@ function billsSheet(m){
       return h;
     }};
 }
-function balanceText(d){
-  const r=reserveAccount(), pa=roleAccount('provision'); if(!r || !pa || d===0) return '';
-  return d<0 ? ' Sonst gleichst du aus: Überweise '+chf(-d)+' von «'+esc(r.name)+'» auf «'+esc(pa.name)+'».'
-             : ' Sonst gleichst du aus: Überweise '+chf(d)+' von «'+esc(pa.name)+'» auf «'+esc(r.name)+'».';
+/* Ausgleich beim Rückstellungskonto: fehlt Geld, aus Reservenkonto oder einem flexiblen Budget; zu viel geht ans Reservenkonto. */
+function provisionFixOpts(m, d){ const r=reserveAccount(); return d<0 ? [].concat(r?[['reserve',r.name]]:[], flexItems(m.items).map(it=>[it.id,it.name])) : (r?[['reserve',r.name]]:[]); }
+function provisionFixText(m, d, via){
+  const r=reserveAccount(), pa=roleAccount('provision'); if(!pa || !d || !via) return '';
+  if(d>0) return r ? 'Überweise '+chf(d)+' von «'+esc(pa.name)+'» auf «'+esc(r.name)+'».' : '';
+  const fromAcc = via==='reserve' ? r : accById((m.items.find(x=>x.id===via)||{}).account);
+  return fromAcc ? 'Überweise '+chf(-d)+' von «'+esc(fromAcc.name)+'» auf «'+esc(pa.name)+'».' : '';
 }
 /* Zeigt vor dem Bezahlen, was nach der Verrechnung ans Rückstellungskonto geht. */
 function provisionNetNote(m){
   const nets=provisionNets(m), pa=roleAccount('provision'); if(!nets.length || !pa) return '';
   const pn=provisionNet(m);
   return '<div class="list" style="margin-bottom:12px"><div class="note">'+ic('info')+'<span><b>'+esc(pa.name)+':</b> '+chf(provisionInflow(m))+' Einzahlung'
-    +nets.map(b=>' − '+chf(b.amount)+' '+esc(b.name)).join('')+' = '+(pn>=0 ? chf(pn)+' überweisen' : chf(-pn)+' von «'+esc(pa.name)+'» holen')+'</span></div></div>';
+    +nets.map(b=>' − '+chf(billPlanned(b))+' '+esc(b.name)).join('')+' = '+(pn>=0 ? chf(pn)+' überweisen' : chf(-pn)+' von «'+esc(pa.name)+'» holen')+'</span></div></div>';
 }
 function provisionSheet(m){
   const soll=provisionSoll(m), prev=m.start.provision;
-  const F={raw:{}, mode: prev && r2(prev.ist-prev.soll)!==0 ? 'edit' : 'confirm', ist: prev?prev.ist:null};
+  const F={raw:{}, mode: prev && r2(prev.ist-prev.soll)!==0 ? 'edit' : 'confirm', ist: prev?prev.ist:null, via: prev&&prev.via||null};
   const open=(m.bills||[]).filter(b=>!b.paid && !isAuto(b) && !b.netted && (b.src||'reserve')==='reserve');
   const how='Angesparte Anteile aller Rückstellungen nach der Einzahlung für den '+mName(m.key)
     +(open.length?', plus '+open.length+' offene Rechnung'+(open.length>1?'en':'')+' ('+chf(open.reduce((a,b)=>a+b.amount,0))+')':'')+'.';
@@ -1290,21 +1401,28 @@ function provisionSheet(m){
       if(F.mode==='confirm') return before+expectBlock('Vergleiche mit deinem E-Banking.', 'So viel sollte drauf sein', soll)
         +confirmButtons()+'<details class="how"><summary>Wie wird das berechnet?</summary><p>'+how+'</p></details>';
       return '<div class="list"><div class="calc"><span>Sollte drauf sein</span><span class="v">'+chf(soll)+'</span></div>'+fAmt(F,'ist','Stand laut E-Banking')
-        +'<div class="result" data-out="res"></div></div>'+errBox(F)
+        +'<div class="result" data-out="res"></div></div><div data-out="fix"></div>'+errBox(F)
         +'<button class="btn wide" style="margin-top:16px" data-act="rcSave" data-out-btn="1">Sichern</button>';
     },
     update(){
       if(F.mode!=='edit') return;
       const v=amtVal(F,'ist'), btn=$('#layer [data-out-btn]');
-      if(v===null||Number.isNaN(v)){ out('res',''); if(btn) btn.textContent='Sichern'; return; }
-      const d=r2(v-soll);
-      out('res', diffText(d,'mehr als erwartet.','weniger als erwartet.',true)+(d!==0?'<span class="hint" style="display:block;margin:4px 0 0;font-weight:400">Prüf zuerst, ob eine Rechnung oder Einzahlung fehlt.'+balanceText(d)+'</span>':''));
+      if(v===null||Number.isNaN(v)){ out('res',''); out('fix',''); if(btn) btn.textContent='Sichern'; return; }
+      const d=r2(v-soll), o=provisionFixOpts(m,d);
+      if(d>0 && o.length===1) F.via=o[0][0];
+      out('res', diffText(d,'mehr als erwartet.','weniger als erwartet.',true)+(d!==0?'<span class="hint" style="display:block;margin:4px 0 0;font-weight:400">Prüf zuerst, ob eine Rechnung oder Einzahlung fehlt.</span>':''));
+      out('fix', d && o.length ? '<div class="sec-title">'+(d<0?'Ausgleichen aus':'Überschuss an')+'<small>'+chf(Math.abs(d))+'</small></div><div class="list"><div class="chips" role="radiogroup">'
+        +o.map(([k,l])=>'<button type="button" class="chipbtn" role="radio" aria-checked="'+(F.via===k)+'" data-act="fset" data-f="via" data-v="'+esc(k)+'">'+esc(l)+'</button>').join('')+'</div></div>'
+        +'<p class="hint">'+provisionFixText(m,d,F.via)+'</p>' : '');
       if(btn) btn.textContent = d===0 ? 'Sichern' : 'Mit Abweichung fortfahren';
     },
     confirm(){ m.start.provision={soll, ist:soll, balanced:true}; setBalance(roles().provision, soll); saveMonth(m); Sheet.close(); },
     save(){
       const v=amtVal(F,'ist'); if(v===null || Number.isNaN(v)){ F.err='Bitte gib den Kontostand ein.'; return Sheet.refresh(); }
-      m.start.provision={soll, ist:v, balanced:true}; setBalance(roles().provision, reserveAccount() ? soll : v); saveMonth(m); Sheet.close();
+      const d=r2(v-soll), o=provisionFixOpts(m,d);
+      if(d && o.length && !o.some(([k])=>k===F.via)){ F.err = d<0 ? 'Wähle, woher der Ausgleich kommt.' : 'Wähle, wohin der Überschuss geht.'; return Sheet.refresh(); }
+      const balanced = d===0 || o.length>0;
+      m.start.provision={soll, ist:v, balanced, via: d ? F.via : null}; setBalance(roles().provision, balanced ? soll : v); saveMonth(m); Sheet.close();
     }};
 }
 /* Ausserordentliche Rechnung erfassen oder bearbeiten */
@@ -1441,6 +1559,12 @@ function restSheet(m){
     }};
 }
 /* Bestätigter Kontostand wird auch als «Aktueller Stand» in den Settings nachgetragen. */
+/* Herleitung des erwarteten Stands des Reservenkontos aus den Geldflüssen des Monats. */
+function reserveDerivation(m, last){
+  const r=roles().reserve, fl=flows(m).filter(f=>f.from!==f.to && (f.to===r || f.from===r));
+  const dep=r2(fl.filter(f=>f.kind==='budget' && f.to===r).reduce((a,f)=>a+f.amount,0));
+  return 'Letzter Stand '+chf(last)+(dep?' + Einzahlung '+chf(dep):'')+fl.filter(f=>!(f.kind==='budget' && f.to===r)).map(f=>(f.to===r?' + ':' − ')+esc(f.label)+' '+chf(f.amount)).join('');
+}
 function setBalance(accId, v){ const a=accById(accId); if(!a) return; a.balance=r2(v); a.balanceAt=Date.now(); savePlan(); }
 function reserveSummary(res){
   if(!res) return ''; if(res.skip) return 'Übersprungen';
@@ -1464,7 +1588,7 @@ function reserveSheet(m){
   const allocSum=()=>r2(F.alloc.reduce((a,x)=>{ const v=parseAmt(x.raw); return a+(v>0?v:0); },0));
   return {title:'Reservenkonto prüfen', F,
     body(){
-      if(F.mode==='confirm') return expectBlock('Vergleiche mit deinem E-Banking.', 'So viel sollte drauf sein', soll, 'Letzter Stand '+chf(last)+' + Einzahlung '+chf(reserveDeposit(m))+extras(m,'reserve').map(b=>' − '+esc(b.name)+' '+chf(b.amount)).join('')+(provisionFix(m)?(provisionFix(m)<0?' − ':' + ')+'Ausgleich Rückstellungskonto '+chf(Math.abs(provisionFix(m))):''))
+      if(F.mode==='confirm') return expectBlock('Vergleiche mit deinem E-Banking.', 'So viel sollte drauf sein', soll, reserveDerivation(m, last))
         +confirmButtons()+'<details class="how"><summary>Wozu dieser Schritt?</summary><p>Hat ein flexibles Budget nicht gereicht, hast du Geld vom Reservenkonto genommen. Dann ist weniger drauf als erwartet, und du hältst fest, wofür.</p></details>';
       let h='<div class="list"><div class="calc"><span>Sollte drauf sein</span><span class="v">'+chf(soll)+'</span></div>'+fAmt(F,'ist','Stand laut E-Banking')
         +'<div class="result" data-out="res"></div></div>';
@@ -1567,7 +1691,7 @@ const ACT = {
     const it=state.plan.items.find(x=>x.id===el.dataset.item); if(!it) return;
     const c=await ask('«'+it.name+'» löschen?', 'Die Position verschwindet aus der Vorlage und fehlt in künftigen Monaten. Laufende und abgeschlossene Monate bleiben unverändert.', [{v:'yes',label:'Löschen',style:'danger'},{v:'no',label:'Abbrechen',style:'plain'}]);
     if(c!=='yes') return;
-    state.plan.items=state.plan.items.filter(x=>x.id!==it.id); savePlan(); Sheet.pop();
+    state.plan.items=state.plan.items.filter(x=>x.id!==it.id); saveTemplate(); Sheet.pop();
   },
   editPos(el){ const m=monthById(state.view.id), it=m&&m.items.find(x=>x.id===el.dataset.item); if(it) Sheet.open(posSheet(m,it)); },
   addOnce(){ const m=monthById(state.view.id); if(m) Sheet.open(posSheet(m,null)); },
@@ -1602,13 +1726,13 @@ const ACT = {
     state.plan.accounts=accounts().filter(x=>x.id!==a.id); savePlan(); Sheet.close();
   },
   accSetupDone(){ if(!accounts().length) return; state.plan.accountsSet=true; savePlan(); render(); window.scrollTo(0,0); },
-  stepBills(el){ Sheet.open(billsSheet(monthById(el.dataset.id))); },
+  stepPay(el){ Sheet.open(billsSheet(monthById(el.dataset.id))); },
   stepProvision(el){ Sheet.open(provisionSheet(monthById(el.dataset.id))); },
   stepRest(el){ Sheet.open(restSheet(monthById(el.dataset.id))); },
   stepReserve(el){ Sheet.open(reserveSheet(monthById(el.dataset.id))); },
   startMonth(el){
     const m=monthById(el.dataset.id); if(!m) return;
-    const st=m.start; if(!(st.salary && st.bills && st.transfers && st.provision && available(m.items,m.carryIn)===0)) return;
+    const st=m.start; if(!(st.salary && st.review && st.transfers && st.pay && st.provision && available(m.items,m.carryIn)===0)) return;
     m.status='active'; m.startedAt=Date.now(); saveMonth(m); Sheet.open(successSheet(m));
   },
   async closeMonth(el){
@@ -1625,8 +1749,12 @@ const ACT = {
   rcConfirm(){ const v=Sheet.top(); if(v&&v.confirm) v.confirm(); },
   rcEdit(){ const v=Sheet.top(); if(!v||!v.F) return; v.F.mode='edit'; Sheet.refresh(); const i=$('#layer input'); if(i){ i.focus(); try{ i.select(); }catch(e){} } },
   rcSave(){ const v=Sheet.top(); if(v&&v.save) v.save(); },
-  billsAllPaid(el){ const m=monthById(el.dataset.id); if(!m) return; manualBills(m).forEach(b=>{ b.paid=true; }); m.start.bills=true; saveMonth(m); Sheet.close(); },
-  billsDone(el){ const m=monthById(el.dataset.id); if(!m) return; m.start.bills=true; saveMonth(m); Sheet.close(); },
+  billsAllPaid(el){ const m=monthById(el.dataset.id); if(!m) return; payBills(m).forEach(b=>{ b.paid=true; }); m.start.pay=true; saveMonth(m); Sheet.close(); },
+  billsDone(el){ const m=monthById(el.dataset.id); if(!m) return; m.start.pay=true; saveMonth(m); Sheet.close(); },
+  stepReview(el){ Sheet.open(reviewSheet(monthById(el.dataset.id))); },
+  reviewDone(el){ const m=monthById(el.dataset.id); if(!m) return; m.start.review=true; saveMonth(m); Sheet.close(); },
+  reviewBill(el){ const m=monthById(el.dataset.month); const b=m&&(m.bills||[]).find(x=>x.id===el.dataset.bill); if(!b) return;
+    Sheet.push(b.src==='extra' && !b.from ? billSheet(m,b) : billReviewSheet(m,b)); },
   rsPick(el){ const v=Sheet.top(); if(!v||!v.F) return; v.F.pick=el.dataset.v; v.F.err=null; Sheet.refresh(); },
   rsSplit(){ const v=Sheet.top(); if(!v||!v.F) return; const F=v.F; F.split=!F.split; F.err=null;
     if(F.split && !F.alloc.length){ const ist=parseAmt(F.raw.ist!=null?F.raw.ist:F.ist); const tgt=F.pick||'Sonstiges'; F.alloc=[{to:tgt, raw:''}]; }
@@ -1731,7 +1859,12 @@ function normalize(){
     if(m.close && m.close.reserve && !m.close.reserve.account && p && p.roles) m.close.reserve.account=p.roles.reserve;
     if(m.status!=='draft' && m.start.transfers==null) m.start.transfers=true;
     /* Ab 1.1: Fällige Rückstellungen werden beim Monatsstart mit der Einzahlung verrechnet. */
-    if(m.status==='draft') (m.bills||[]).forEach(b=>{ if(b.src==='reserve' && !b.from) b.netted=true; });
+    if(m.status==='draft') (m.bills||[]).forEach(b=>{ if(b.src==='reserve' && !b.from && !b.later) b.netted=true; });
+    /* Ab 1.3: Schritte «Rechnungen prüfen» und «Rechnungen bezahlen» getrennt, geplanter Rechnungsbetrag, Übertrag verrechnet. */
+    if(m.start.review==null){ m.start.review=!!m.start.bills; m.start.pay=!!m.start.bills; }
+    delete m.start.bills;
+    (m.bills||[]).forEach(b=>{ if(b.planned==null && !b.from && (b.src==='reserve' || b.src==='fix')) b.planned=r2(b.amount); });
+    if(m.status==='draft' && !m.start.transfers && m.carryNet==null) m.carryNet=true;
   });
 }
 async function loadData(){
@@ -1774,7 +1907,7 @@ async function boot(){
 }
 boot();
 /* Nur für den automatischen Test (tools/test_app.py) auf 127.0.0.1. */
-if(location.hostname==='127.0.0.1') window.__bb={get state(){ return state; }, render, DB, ACT, exportJsonText, newMonth, keyForToday, savePlan, saveMonth, parseAmt, transfersOf, reserveSoll, provisionSoll, provisionNet, flexLeft, available, clone};
+if(location.hostname==='127.0.0.1') window.__bb={get state(){ return state; }, render, DB, ACT, exportJsonText, newMonth, keyForToday, savePlan, saveMonth, parseAmt, transfersOf, reserveSoll, provisionSoll, provisionNet, flexLeft, available, clone, flows, salaryAfter, saveTemplate};
 if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }); }
 </script>
 </body>

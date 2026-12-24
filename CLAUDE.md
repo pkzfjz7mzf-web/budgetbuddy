@@ -32,12 +32,14 @@ Beide Apps laufen unter `pkzfjz7mzf-web.github.io` (Gym: `/gym-logbuch/`, Budget
 
 ## Fachliche Regeln (Stand 2.3 der User Flows)
 - Ein Monat läuft von Lohntag zu Lohntag (Standard 25.). «Dezember» wird um den Lohntag im November gestartet und um den Lohntag im Dezember abgeschlossen.
-- **Start = planen und bezahlen:** Lohn bestätigen, Rechnungen bezahlen, Rückstellungskonto abgleichen (Pflicht, bei Differenz Rückfrage). Starten nur, wenn CHF 0.00 zu verteilen ist.
+- **Geldflüsse:** Alles, was Geld zwischen Konten betrifft, kommt aus dem Geldfluss-Modell `flows(m)`. Beschreibung, Flussarten und Grenzen: `docs/GELDFLUSS.md`. Neue Fälle als neue Flussart, nie als Sonderfall in einer Anzeige. Szenario-Test: `python3 tools/test_model.py` (vor jedem Release komplett OK, wie `test_app.py`).
+- **Start in 5 Schritten:** Lohn bestätigen → Rechnungen prüfen → Geld verteilen (holen zuerst) → Rechnungen bezahlen → Rückstellungskonto prüfen. Zuerst entscheiden, dann Geld bewegen. Starten nur, wenn CHF 0.00 zu verteilen ist.
 - **Abschluss = aufnehmen:** Restbeträge der flexiblen Budgets erfassen (= Übertrag in den nächsten Monat, darf ≠ 0 sein), Reservenkonto abgleichen und eine Fehldifferenz zuordnen. Danach wird der Monat eingefroren und der nächste als Entwurf angelegt.
 - **Konten und Funktionen:** Konten sind frei (`plan.accounts`). Drei Funktionen zeigen auf je genau ein Konto (`plan.roles`: salary, provision, reserve): Lohnkonto, Rückstellungskonto, Reservenkonto. Bei neuer Einrichtung sind drei Konten vorbereitet. Ein Konto mit Funktion lässt sich erst löschen, wenn die Funktion woanders liegt. Ein Konto trägt höchstens eine Funktion. Das Reservenkonto kann wandern (z. B. vom Notgroschen zu einer Freizeit-Reserve).
 - Rückstellungen laufen immer übers Rückstellungskonto (kein Konto pro Position). Zielbetrag und aktueller Stand gehören zum Konto, nicht zur Sparposition. Einzahlung aufs Reservenkonto = Summe der Sparpositionen mit diesem Konto.
-- Rückstellung: Gesamtbetrag ÷ Rhythmus (3, 6, 12 Monate) pro Monat. Soll des Rückstellungskontos = Σ Anteil × Monate seit letzter Fälligkeit + offene Rechnungen.
-- Reservenkonto-Soll = letzter Ist-Stand (aus dem letzten Abschluss, sonst Startstand aus der Vorlage) + Einzahlung des Monats.
+- Rückstellung: Gesamtbetrag ÷ Rhythmus (3, 6, 12 Monate) pro Monat. Soll des Rückstellungskontos = Σ Anteil × Monate seit letzter Fälligkeit + offene Rechnungen «Später».
+- Reservenkonto-Soll = letzter bekannter Stand (letzter Abschluss oder neuere Korrektur in den Settings) + alle Flüsse des Monats.
+- Abweichungen (Rechnung anders als geplant, Rückstellungskonto falsch): Aaron wählt selbst, woher oder wohin ausgeglichen wird.
 - Flexible Budgets werden nie negativ; Überschreitungen zeigen sich beim Reservenkonto.
 - Änderung einer Position im Monat: Rückfrage «Nur diesen Monat» oder «Auch für künftige Monate». Rückstellungen nur in der Vorlage änderbar.
 
@@ -84,7 +86,7 @@ Gilt für jeden sichtbaren Text. Festgelegte Begriffe stehen in `docs/WORDING.md
 2. Testversion bauen: `python3 tools/build-preview.py <scratchpad>/budgetbuddy-test.html`, dann ins feste Test-Artefakt publizieren (immer dasselbe, Link siehe `docs/STATUS.md`). Gleicher Code wie live, nur mit Demo-Datenbank (`tools/preview-mock.js`).
 3. **Direkt nach jedem Publizieren committen und auf `test` pushen** (inkl. `tools/test-build.json`).
 4. Aaron testet und kommentiert im Artefakt. Kommentare lesen, umsetzen, neu publizieren.
-5. **Live erst nach Aarons Freigabe:** `python3 tools/test_app.py` komplett OK (ab Paket 9), dann `test` per Fast-Forward in `main` und pushen. Danach prüfen, dass «pages build and deployment» auf dem neuen Commit erfolgreich war.
+5. **Live erst nach Aarons Freigabe:** `python3 tools/test_app.py` und `python3 tools/test_model.py` komplett OK, dann `test` per Fast-Forward in `main` und pushen. Danach prüfen, dass «pages build and deployment» auf dem neuen Commit erfolgreich war.
 6. Commits mit Autor `Claude <noreply@anthropic.com>`.
 
 ## Versionen

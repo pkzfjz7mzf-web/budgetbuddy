@@ -31,6 +31,14 @@ Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
 | Bezahlen aus | Quelle einer ausserordentlichen Rechnung | Finanzieren über, Belasten |
 | Neu einplanen | Rechnung aus dem Lohn bezahlen und beim Planen verteilen | Budgetieren |
 | Vom <Konto> holen | Verrechnung ist grösser als die Überweisung | Rückbuchung |
+| Rechnungen prüfen | Start-Schritt 2: Betrag, Jetzt/Später, ausserordentliche Rechnungen (24.12.2026) | Rechnungen erfassen |
+| Rechnungen bezahlen | Start-Schritt 4: abhaken, Geld liegt auf dem Lohnkonto | Rechnungen verbuchen |
+| Wann bezahlst du? Jetzt · Später | Zeitpunkt der Zahlung einer Rechnung | sofort, offen lassen |
+| Ausgleichen aus | Quelle, wenn Geld fehlt | Finanzieren, Belasten |
+| Überschuss an | Ziel, wenn zu viel da ist | Rückbuchung |
+| Neu einplanen · Neu verteilen | Ausgleich über die Planung des Monats | Budgetieren |
+| Teilbetrag auf anderem Konto | Teil eines Budgets auf einem zweiten Konto | Split |
+| Übertrag <Budget> | Restbetrag, der noch auf dem Konto des Budgets liegt | Carry-over |
 
 ## Buttons (Muster)
 | Button | Wo |
