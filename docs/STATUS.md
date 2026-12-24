@@ -110,3 +110,20 @@
 
 ## 24.12.2026 – Release 1.3
 - Aaron hat 1.3 nach Test 2 freigegeben. test_app 26/26, test_model 19/19.
+
+## 24.12.2026 – Sammlung nach dem Januar-Start (Lösungsfindung läuft, nichts gebaut)
+Aarons Punkte nach dem echten Start Januar 2027:
+1. «Geld überweisen» falsch? Nein, Rechnung stimmt. Erledigt.
+2. Zeilen aufklappbar statt Untertitel: Kreis hakt ab, Rest klappt auf, Chevron im Kreis rechts, Unterzeilen mit Zusammensetzung (nicht antippbar). «Wie wird das berechnet?» entfällt. Auch bei Rückstellungs-/Reservenkonto und Summen.
+3. Haken in «Geld überweisen» weg. Ursache bestätigt (Testdaten): jede Vorlagenänderung setzt in `syncDraft` `sent`, `transfers`, `provision` zurück; Neu laden allein nicht.
+4. «Rechnungen bezahlen» mit Haken bei 6 von 9: `start.pay` ist ein einmal gesetztes Flag.
+5. Today nach dem Start: Abschlussdatum ab heute statt ab Monat (`nextPayday`); zeigt bezahlte Rechnungen statt der Rechnungen des nächsten Starts; «bezahlt» in Today falsch; Zeilen uneinheitlich (ausserordentliche mit Pfeil); «Manuell» ohne Information; automatische fehlen.
+6. Ferien als fixe manuelle Ausgabe auf Konto Ferien = Überweisung und Rechnung zugleich. Bei Aaron Altlast (stellt auf Sparen um). Lücke in der App bleibt.
+
+Vorgeschlagenes Modell (wartet auf Aarons OK): gespeichert wird das Getane (überwiesener Betrag pro Konto, geprüfter Stand, eingetroffen/bezahlt pro Rechnung), Zustand immer daraus berechnet (! › ✓ › ◐ › ○ › gesperrt), «Später» entfällt, nächster Monat wird beim Start angelegt (für Today). Pakete: 1 Fehler/Zustände, 2 Rechnungen eingetroffen, 3 Today, 4 Aufklappen, 5 Regel Punkt 6.
+
+Entscheide:
+- «Später» und das Feld «Wann bezahlst du?» fallen weg.
+- Monatliche Fixrechnung beim Start noch nicht eingetroffen: nichts bauen. Schritt 4 bleibt ◐, bis bezahlt. Erst lösen, wenn der Fall eintritt (Aaron 24.12.).
+
+Offen: nächster Monat beim Start anlegen? Regel Punkt 6 (verbieten oder nachfragen)? Reihenfolge der Pakete?
