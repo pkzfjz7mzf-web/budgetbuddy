@@ -1001,11 +1001,7 @@ function stepSubs(m, S){
   const s1 = chf(sums(m.items).inc)+(st.salary?' bestätigt':' erwartet');
   const s2 = !b.length ? 'Keine fällig' : b.filter(x=>x.arrived).length+' von '+b.length+' eingegangen';
   const warn=S.tr.filter(g=>g.state==='warn');
-  /* «Noch zu verteilen» ist kein Schritt, sondern eine Bedingung fürs Überweisen. Die Reihenfolge sieht man an den Nummern,
-     eine fehlende Verteilung nicht: Darum zeigt «Geld überweisen» dann einen Hinweis statt des normalen Untertitels. */
-  const unplanned = S.salary==='done' && S.review==='done' && S.avail!==0;
-  const s3 = unplanned ? '<span class="warnc">'+(S.avail>0 ? 'Noch '+chf(S.avail)+' zu verteilen' : chf(-S.avail)+' zu viel verteilt')+'</span>'
-    : !S.tr.length ? 'Keine Überweisungen' : warn.length===1 ? diffAction(warn[0].diff) : warn.length ? warn.length+' Überweisungen anpassen'
+  const s3 = !S.tr.length ? 'Keine Überweisungen' : warn.length===1 ? diffAction(warn[0].diff) : warn.length ? warn.length+' Überweisungen anpassen'
     : S.tr.filter(g=>g.state==='done').length+' von '+S.tr.length+' überwiesen';
   const s4 = !S.pb.length ? 'Keine fällig' : S.pb.filter(x=>x.paid).length+' von '+S.pb.length+' bezahlt';
   const s5 = !p ? chf(S.soll)+' erwartet' : S.provision==='warn' ? chf(Math.abs(S.soll-p.soll))+(S.soll>p.soll?' mehr':' weniger')+' erwartet'

@@ -3,7 +3,7 @@
 **Jede neue Session liest zuerst diese Datei und macht hier weiter.**
 
 - **Test-Artefakt (immer dasselbe):** https://claude.ai/artifact/NycPc77s6UA2ekCeaBLrH6 (slug `b1f75f68-5376-4098-bc5d-9cb40bb3a881`). Republizieren mit `publish_files` (mode `patch`), `slug` und aktuellem `base_version`.
-- **Aktuelle Testversion:** 1.4 Test 5 (27.12.2026), Artefakt-Version `1798362483-0d21`
+- **Aktuelle Testversion:** 1.4 Test 6 (27.12.2026), Artefakt-Version `1798363194-293a`
 - **Live:** 1.3 (24.12.2026) unter https://pkzfjz7mzf-web.github.io/budgetbuddy/
 - **GitHub:** `pkzfjz7mzf-web/budgetbuddy`, Arbeitsbranch `test`, live aus `main`.
 
@@ -154,3 +154,7 @@ Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohnt
 ## 27.12.2026 – 1.4 Test 4 (verworfen) und Test 5
 - Test 4 hatte einen Schritt «Budget verteilen» mit eigenem Sheet. Aaron: Sheet doppelt die Positionen, sinnlos. Zurückgenommen (Revert).
 - Test 5: 5 Schritte wie vorher. Ist noch etwas zu verteilen, zeigt «Geld überweisen» orange «Noch CHF x zu verteilen» / «CHF x zu viel verteilt» (Aarons Vorschlag).
+
+## 27.12.2026 – 1.4 Test 6
+- Oranger Hinweis «Noch CHF x zu verteilen» bei Geld überweisen zurückgenommen (Aaron: inkonsistent, neue Untertitel-Art, nicht ausgegraut). Gesperrt sieht wieder überall gleich aus.
+- Offen: Wie versteht man, dass «Noch zu verteilen» Schritt 3 sperrt? Varianten A–C (am Ursprung entscheiden, in Geld überweisen entscheiden, Übertrag automatisch) von Aaron verworfen. Nur mit bestehenden Mustern lösen.

@@ -95,10 +95,10 @@ UI = [
    "()=>{ M.bills.forEach(b=>{ b.arrived=true; }); __bb.saveMonth(M); __bb.render(); return {ok: STEP('stepTransfers').disabled===false && ST().review==='done', info:{A:A()}}; }"),
   ('Fünf Schritte in der richtigen Reihenfolge',
    "()=>{ const t=[...document.querySelectorAll('.steps .row .t')].map(e=>e.textContent); return {ok: JSON.stringify(t)===JSON.stringify(['Lohn bestätigen','Rechnungen prüfen','Geld überweisen','Rechnungen bezahlen','Rückstellungskonto prüfen']), info:t}; }"),
-  ('Noch zu verteilen: «Geld überweisen» gesperrt mit Hinweis, danach frei',
-   """()=>{ M.start.sent={}; const g=M.items.find(i=>i.id==='generell'); g.amount-=45; __bb.saveMonth(M); __bb.render(); const t=STEP('stepTransfers').textContent, dis=STEP('stepTransfers').disabled;
-      g.amount+=45; __bb.saveMonth(M); __bb.render(); const t2=STEP('stepTransfers').textContent, free=STEP('stepTransfers').disabled===false;
-      return {ok: t.includes('Noch CHF 45.00 zu verteilen') && dis && free && !t2.includes('zu verteilen'), info:{t, dis, t2, free}}; }"""),
+  ('Noch zu verteilen: «Geld überweisen» gesperrt wie jeder Schritt (Nummer, normaler Untertitel), danach frei',
+   """()=>{ M.start.sent={}; const g=M.items.find(i=>i.id==='generell'); g.amount-=45; __bb.saveMonth(M); __bb.render(); const r=STEP('stepTransfers'), dis=r.disabled, num=r.querySelector('.step-n').textContent==='3', plain=!r.querySelector('.warnc') && r.textContent.includes('überwiesen');
+      g.amount+=45; __bb.saveMonth(M); __bb.render(); const free=STEP('stepTransfers').disabled===false;
+      return {ok: dis && num && plain && free, info:{dis, num, plain, free, t:r.textContent}}; }"""),
   ('Reihenfolge: Schritte 4 und 5 gesperrt, bis Schritt 3 erledigt ist',
    "()=>{ M.start.sent={}; M.start.provision=null; M.bills.forEach(b=>{ if(b.pay!=='auto') b.paid=false; }); __bb.saveMonth(M); __bb.render(); return {ok: STEP('stepPay').disabled===true && STEP('stepProvision').disabled===true, info:ST().open}; }"),
   ('Geld überweisen: Betrag pro Konto gespeichert, alle überwiesen = erledigt',
