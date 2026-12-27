@@ -4,7 +4,7 @@
 
 - **Test-Artefakt (immer dasselbe):** https://claude.ai/artifact/NycPc77s6UA2ekCeaBLrH6 (slug `b1f75f68-5376-4098-bc5d-9cb40bb3a881`). Republizieren mit `publish_files` (mode `patch`), `slug` und aktuellem `base_version`.
 - **Aktuelle Testversion:** 1.4 Test 7 (27.12.2026), Artefakt-Version `1798364571-e3d1`
-- **UX-Audit (Artefakt):** https://claude.ai/artifact/LnuroopuUufvwJPFiQ2bhU, slug `a046adf6-c7fb-4838-a1df-aed1f3a394ab`, Version `1798365891-e666`. Bauen: `python3 tools/build-audit.py <ausgabe.html>`
+- **UX-Audit (Artefakt):** https://claude.ai/artifact/LnuroopuUufvwJPFiQ2bhU, slug `a046adf6-c7fb-4838-a1df-aed1f3a394ab`, Version `1798370557-f982`. Bauen: `python3 tools/audit_capture.py <aufnahme>` und `python3 tools/build-audit.py <aufnahme> <ziel>`, dann alle Dateien mit `publish_files` ablegen.
 - **Live:** 1.4 (27.12.2026, Commit `2f97060`) unter https://pkzfjz7mzf-web.github.io/budgetbuddy/
 - **GitHub:** `pkzfjz7mzf-web/budgetbuddy`, Arbeitsbranch `test`, live aus `main`.
 
@@ -178,7 +178,11 @@ Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohnt
 - Vorgehen in sechs Schritten von Aaron grundsätzlich bestätigt. Aaron prüft nicht selbst mit, das fachliche Prüfen liegt bei Claude.
 - Rahmen als Entwurf in `docs/designsystem/methode.md`. **Wartet auf Aarons OK**, danach Probelauf nur mit «Monat starten».
 
-## 27.12.2026 – Audit: Probelauf «Monat starten» läuft
+## 27.12.2026 – Audit: Probelauf «Monat starten»
 - Rahmen von Aaron bestätigt, auch die vier getrennten Prüfer (Agenten).
 - Aufnahme: `python3 tools/audit_capture.py <zielordner>` (45 Zustände × iPhone, iPad, MacBook, Bild und Messwerte). Auch als Modul zum Nachstellen.
 - Danach: Befunde gegenprüfen (methode.md Abschnitt 7), Inventar mit Urteilen, Aaron zum Kommentieren geben. In der App wird bis zum Umbau nichts geändert ausser Fehlern, und auch die erst nach Aarons OK.
+- **Ergebnis:** 64 Einzelbefunde der vier Prüfer, zusammengefasst zu 44 (`docs/designsystem/befunde-start.json`, einzige Quelle; ids F/V/G/Z nie neu vergeben). Situationen in `docs/designsystem/inventar-start.json`. Fehler F1–F11 alle selbst nachgestellt (F8 auf echtem iPhone offen).
+- Schwer: F1 zweites Gerät mit altem Stand überschreibt den Monat; F2 Budget im Minus macht den Abschluss unmöglich. Beide in 1.4 live.
+- **Wartet auf Aaron:** Entscheide E1–E5 im Artefakt (Fehler als 1.5 beheben? Budget reicht nicht? monatliche Rechnung fehlt? nach dem Start nachsehen? welches Gerät?). An der App ist nichts geändert.
+- Danach: übrige Aufgaben gleich prüfen (Today, Position ändern, Abschluss, Einrichtung).

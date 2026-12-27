@@ -1,0 +1,751 @@
+{
+ "stand": "27.12.2026",
+ "ablauf": "Monat starten",
+ "hinweis": "Situationen aus Durchgang D (methode.md Abschnitt 6). Urteile stehen in befunde-start.json.",
+ "situationen": [
+  {
+   "id": "S1",
+   "ort": "Today",
+   "bild": "00, 22",
+   "zweck": "Zustand des Monats ablesen",
+   "umfang": "3 Zustände",
+   "folgen": "keine",
+   "umkehrbar": "–",
+   "haeufigkeit": "täglich",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Chip neben dem Monat",
+   "grund_heute": "Monat und Status zuoberst",
+   "grund_beleg": "CLAUDE.md Lohnmonat; Kommentar viewToday",
+   "aehnliche_situationen": [
+    "S4"
+   ]
+  },
+  {
+   "id": "S2",
+   "ort": "Today",
+   "bild": "01",
+   "zweck": "Ablauf Monat starten öffnen",
+   "umfang": "1 Button",
+   "folgen": "öffnet nur",
+   "umkehrbar": "ja",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Hauptbutton «Monat starten»",
+   "grund_heute": "Ablaufname",
+   "grund_beleg": "WORDING",
+   "aehnliche_situationen": [
+    "S3",
+    "S15"
+   ]
+  },
+  {
+   "id": "S3",
+   "ort": "Today",
+   "bild": "00",
+   "zweck": "Ablauf Abschluss öffnen",
+   "umfang": "1 Button",
+   "folgen": "öffnet nur",
+   "umkehrbar": "ja",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Button, blass bis 3 Tage vor dem Lohntag",
+   "grund_heute": "jederzeit möglich, erst gegen Lohntag betont",
+   "grund_beleg": "CLAUDE.md; Code soon",
+   "aehnliche_situationen": [
+    "S2"
+   ]
+  },
+  {
+   "id": "S4",
+   "ort": "Monatsseite",
+   "bild": "02, 21",
+   "zweck": "Zustand des Monats ablesen",
+   "umfang": "3 Zustände",
+   "folgen": "keine",
+   "umkehrbar": "–",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Chip unter dem Titel",
+   "grund_heute": "kein Grund gefunden für die Farbe Orange",
+   "grund_beleg": "–",
+   "aehnliche_situationen": [
+    "S1"
+   ]
+  },
+  {
+   "id": "S5",
+   "ort": "Today, Rechnungen",
+   "bild": "00, 01, 22",
+   "zweck": "Rechnung als eingegangen abhaken",
+   "umfang": "2 Zustände pro Zeile",
+   "folgen": "kein Geld, Schritt 2 füllt sich",
+   "umkehrbar": "ja",
+   "haeufigkeit": "laufend",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Kreis-Haken links, Rest öffnet",
+   "grund_heute": "Vorarbeit für den nächsten Start",
+   "grund_beleg": "CLAUDE.md, reviewRow",
+   "aehnliche_situationen": [
+    "S17",
+    "S28",
+    "S33",
+    "S38"
+   ]
+  },
+  {
+   "id": "S6",
+   "ort": "Today, Rechnungen",
+   "bild": "00",
+   "zweck": "Rechnung öffnen",
+   "umfang": "1 Ziel",
+   "folgen": "keine",
+   "umkehrbar": "ja",
+   "haeufigkeit": "gelegentlich",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Zeile mit Pfeil ›, Sheet mit «Abbrechen»",
+   "grund_heute": "Zeilen, die öffnen, haben ›",
+   "grund_beleg": "CLAUDE.md UX-Regeln",
+   "aehnliche_situationen": [
+    "S18",
+    "S34"
+   ]
+  },
+  {
+   "id": "S7",
+   "ort": "Monatsseite",
+   "bild": "07, 11, 40",
+   "zweck": "Stand der Planung ablesen",
+   "umfang": "3 Zustände",
+   "folgen": "sperrt Schritt 3 und Start",
+   "umkehrbar": "–",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "0.00",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Farbige Kachel orange, grün, rot",
+   "grund_heute": "CHF 0.00 ist Bedingung",
+   "grund_beleg": "CLAUDE.md Start in 5 Schritten",
+   "aehnliche_situationen": [
+    "S14"
+   ]
+  },
+  {
+   "id": "S8",
+   "ort": "Monatsseite, Positionen",
+   "bild": "02, 09",
+   "zweck": "Position öffnen",
+   "umfang": "rund 20 Zeilen",
+   "folgen": "keine",
+   "umkehrbar": "ja",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Zeile mit ›",
+   "grund_heute": "Zeilen, die öffnen, haben ›",
+   "grund_beleg": "CLAUDE.md",
+   "aehnliche_situationen": [
+    "S6"
+   ]
+  },
+  {
+   "id": "S9",
+   "ort": "Sheet Position",
+   "bild": "09",
+   "zweck": "Betrag im Monat ändern",
+   "umfang": "1 Zahl",
+   "folgen": "verändert den Plan",
+   "umkehrbar": "ja",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "mit Vorlage",
+   "loesung_heute": "Betragsfeld, Sichern im Kopf",
+   "grund_heute": "iOS-Formular",
+   "grund_beleg": "WORDING Sheet-Kopf",
+   "aehnliche_situationen": [
+    "S16",
+    "S20"
+   ]
+  },
+  {
+   "id": "S10",
+   "ort": "Dialog Vorlage",
+   "bild": "10",
+   "zweck": "Geltung der Änderung wählen",
+   "umfang": "3 Optionen, 2–4 Wörter",
+   "folgen": "ändert evtl. alle künftigen Monate",
+   "umkehrbar": "ja",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "nur Monat",
+   "vergleich_noetig": "ja",
+   "loesung_heute": "Dialog mit 3 Buttons",
+   "grund_heute": "Folgenreiches als Dialog",
+   "grund_beleg": "CLAUDE.md Dialoge, WORDING",
+   "aehnliche_situationen": [
+    "S23"
+   ]
+  },
+  {
+   "id": "S11",
+   "ort": "Sheet Rückstellungsposition",
+   "bild": "posSheet im Code",
+   "zweck": "Angaben ablesen",
+   "umfang": "4 Werte",
+   "folgen": "keine",
+   "umkehrbar": "–",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "–",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Nur Anzeige, Verweis auf Vorlage",
+   "grund_heute": "Rückstellungen nur in der Vorlage änderbar",
+   "grund_beleg": "CLAUDE.md",
+   "aehnliche_situationen": [
+    "S9"
+   ]
+  },
+  {
+   "id": "S12",
+   "ort": "Monatsseite",
+   "bild": "02",
+   "zweck": "Einmalige Ausgabe anlegen",
+   "umfang": "Name und Betrag",
+   "folgen": "plant Geld ein, kein Schritt zum Bezahlen",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Plus-Zeile, Sheet",
+   "grund_heute": "einplanen statt bezahlen (vermutet)",
+   "grund_beleg": "makeBills schliesst once aus",
+   "aehnliche_situationen": [
+    "S24"
+   ]
+  },
+  {
+   "id": "S13",
+   "ort": "Start-Schritte",
+   "bild": "02, 07, 15, 50, 64",
+   "zweck": "Schritt öffnen",
+   "umfang": "5 Schritte",
+   "folgen": "keine",
+   "umkehrbar": "ja",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "Reihenfolge",
+   "loesung_heute": "Zeile mit Kreis und ›",
+   "grund_heute": "Hub mit verbindlicher Reihenfolge",
+   "grund_beleg": "CLAUDE.md",
+   "aehnliche_situationen": [
+    "S8"
+   ]
+  },
+  {
+   "id": "S14",
+   "ort": "Start-Schritte",
+   "bild": "07, 08, 50, 64",
+   "zweck": "Zustand ablesen, Sperrgrund finden",
+   "umfang": "5 Zustände",
+   "folgen": "sperrt",
+   "umkehrbar": "–",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "–",
+   "vergleich_noetig": "ja",
+   "loesung_heute": "Nummer, halb, Haken, «!», ausgegraut; Tippen zeigt Grund",
+   "grund_heute": "Zustände aus Daten, gleiche Sperre überall",
+   "grund_beleg": "CLAUDE.md 27.12.2026",
+   "aehnliche_situationen": [
+    "S7"
+   ]
+  },
+  {
+   "id": "S15",
+   "ort": "Monatsseite",
+   "bild": "19, 20",
+   "zweck": "Monat endgültig starten",
+   "umfang": "1 Button",
+   "folgen": "Plan nicht mehr änderbar",
+   "umkehrbar": "nein",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Hauptbutton ohne Dialog",
+   "grund_heute": "alle Bedingungen sind vorher erfüllt; Start steht nicht auf der Dialogliste",
+   "grund_beleg": "CLAUDE.md Dialoge sparsam",
+   "aehnliche_situationen": [
+    "S2"
+   ]
+  },
+  {
+   "id": "S16",
+   "ort": "Sheet Lohn",
+   "bild": "03, 04",
+   "zweck": "Lohn mit Konto vergleichen, evtl. ändern",
+   "umfang": "2 Buttons, 1 Zahl pro Einnahme",
+   "folgen": "bestimmt die Planung",
+   "umkehrbar": "ja",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "mit Konto",
+   "loesung_heute": "Betrag gross, bestätigen oder anderen Betrag eingeben",
+   "grund_heute": "Normalfall mit einem Tipp, Vorbild YNAB",
+   "grund_beleg": "CLAUDE.md UX-Regeln",
+   "aehnliche_situationen": [
+    "S35",
+    "S9"
+   ]
+  },
+  {
+   "id": "S17",
+   "ort": "Sheet Rechnungen prüfen",
+   "bild": "05, 06",
+   "zweck": "Rechnung als eingegangen abhaken",
+   "umfang": "2 bis etwa 9 Zeilen",
+   "folgen": "kein Geld",
+   "umkehrbar": "ja",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Kreis-Haken links, Rest öffnet",
+   "grund_heute": "gleiche Zeile wie Today",
+   "grund_beleg": "Kommentar reviewRow",
+   "aehnliche_situationen": [
+    "S5",
+    "S28",
+    "S33",
+    "S38"
+   ]
+  },
+  {
+   "id": "S18",
+   "ort": "Sheet Rechnungen prüfen",
+   "bild": "05, 30",
+   "zweck": "Rechnung öffnen",
+   "umfang": "1 Ziel",
+   "folgen": "keine",
+   "umkehrbar": "ja",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Zeile mit ›, Sheet mit «‹ Zurück»",
+   "grund_heute": "Sheet im Sheet",
+   "grund_beleg": "Sheet.draw",
+   "aehnliche_situationen": [
+    "S6",
+    "S34"
+   ]
+  },
+  {
+   "id": "S19",
+   "ort": "Sheets mit Haken",
+   "bild": "05, 12, 16, 51",
+   "zweck": "Alle auf einmal abhaken",
+   "umfang": "1 Button",
+   "folgen": "markiert, schliesst das Sheet",
+   "umkehrbar": "ja, einzeln",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Breiter Hauptbutton unten",
+   "grund_heute": "Normalfall mit einem Tipp",
+   "grund_beleg": "WORDING Buttons",
+   "aehnliche_situationen": []
+  },
+  {
+   "id": "S20",
+   "ort": "Sheet Rechnung",
+   "bild": "30, 31",
+   "zweck": "Betrag korrigieren",
+   "umfang": "1 Zahl",
+   "folgen": "löst Ausgleich aus",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "mit «Geplant»",
+   "loesung_heute": "Betragsfeld, Sichern im Kopf",
+   "grund_heute": "iOS-Formular",
+   "grund_beleg": "WORDING",
+   "aehnliche_situationen": [
+    "S9",
+    "S24"
+   ]
+  },
+  {
+   "id": "S21",
+   "ort": "Sheet Rechnung",
+   "bild": "32, 33",
+   "zweck": "Quelle für Mehrbetrag wählen",
+   "umfang": "2 bis etwa 8, kurze Namen",
+   "folgen": "bewegt Geld, verkleinert Budget",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "ja, Budgetrest",
+   "loesung_heute": "Chips ohne Vorauswahl, Folge darunter",
+   "grund_heute": "Aaron wählt selbst",
+   "grund_beleg": "CLAUDE.md Abweichungen; für Chips kein Grund gefunden",
+   "aehnliche_situationen": [
+    "S24",
+    "S36"
+   ]
+  },
+  {
+   "id": "S22",
+   "ort": "Sheet Rechnung",
+   "bild": "34",
+   "zweck": "Ziel für Minderbetrag wählen",
+   "umfang": "2",
+   "folgen": "bewegt Geld",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Chips ohne Vorauswahl",
+   "grund_heute": "Aaron wählt selbst",
+   "grund_beleg": "CLAUDE.md; für Chips kein Grund gefunden",
+   "aehnliche_situationen": [
+    "S21",
+    "S36"
+   ]
+  },
+  {
+   "id": "S23",
+   "ort": "Sheet Fälligkeit",
+   "bild": "35, 36",
+   "zweck": "Neuen Fälligkeitsmonat wählen",
+   "umfang": "2, 5 oder 11",
+   "folgen": "ändert die Vorlage, Rechnung verschwindet",
+   "umkehrbar": "ja, in der Vorlage",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Chips ohne Vorauswahl, «Verschieben» im Kopf",
+   "grund_heute": "nur nach vorne, bewusste Wahl",
+   "grund_beleg": "Kommentar dueSheet; für Chips kein Grund gefunden",
+   "aehnliche_situationen": [
+    "S39",
+    "S40"
+   ]
+  },
+  {
+   "id": "S24",
+   "ort": "Sheet Neue Rechnung",
+   "bild": "37, 38",
+   "zweck": "Rechnung erfassen und Quelle wählen",
+   "umfang": "Name, Betrag, 2 bis etwa 8 Quellen",
+   "folgen": "bewegt Geld, verkleinert Budget",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "ja, Budgetrest",
+   "loesung_heute": "Formular mit Chips",
+   "grund_heute": "Quelle selbst wählen",
+   "grund_beleg": "WORDING «Bezahlen aus»; für Chips kein Grund gefunden",
+   "aehnliche_situationen": [
+    "S12",
+    "S21",
+    "S36"
+   ]
+  },
+  {
+   "id": "S25",
+   "ort": "Sheet Rechnung",
+   "bild": "30",
+   "zweck": "Nicht eingegangen melden",
+   "umfang": "1 Zeile",
+   "folgen": "führt zu S23",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Zeile mit › unter eigenem Titel",
+   "grund_heute": "Kein «Später»",
+   "grund_beleg": "CLAUDE.md Rechnungen",
+   "aehnliche_situationen": [
+    "S23"
+   ]
+  },
+  {
+   "id": "S26",
+   "ort": "Sheets",
+   "bild": "30, 09",
+   "zweck": "Eingabe verwerfen oder Sheet schliessen",
+   "umfang": "Abbrechen, Zurück, Schliessen, Klick daneben",
+   "folgen": "Eingabe weg oder nichts",
+   "umkehrbar": "nein",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "–",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Text links im Kopf",
+   "grund_heute": "Fertig/Schliessen nur ohne Eingaben",
+   "grund_beleg": "WORDING",
+   "aehnliche_situationen": []
+  },
+  {
+   "id": "S27",
+   "ort": "Betragsfelder",
+   "bild": "04, 09, 37",
+   "zweck": "Beträge zusammenzählen",
+   "umfang": "1 Knopf",
+   "folgen": "ändert die Eingabe",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "«+» im Kreis",
+   "grund_heute": "Zahlentastatur ohne Plus (vermutet)",
+   "grund_beleg": "ACT.amtPlus",
+   "aehnliche_situationen": [
+    "S12"
+   ]
+  },
+  {
+   "id": "S28",
+   "ort": "Sheet Geld überweisen",
+   "bild": "12, 14, 41",
+   "zweck": "Überweisung abhaken",
+   "umfang": "etwa 5 Zeilen, 2 Abschnitte",
+   "folgen": "speichert den überwiesenen Betrag",
+   "umkehrbar": "ja",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "mit E-Banking",
+   "loesung_heute": "Kreis-Haken links, Rest klappt auf",
+   "grund_heute": "Haken links hakt ab, Rest klappt auf",
+   "grund_beleg": "CLAUDE.md 24.12.2026",
+   "aehnliche_situationen": [
+    "S5",
+    "S17",
+    "S33",
+    "S37",
+    "S38"
+   ]
+  },
+  {
+   "id": "S29",
+   "ort": "Sheet Geld überweisen",
+   "bild": "13, 42",
+   "zweck": "Zusammensetzung aufklappen",
+   "umfang": "bis 8 Unterzeilen",
+   "folgen": "keine",
+   "umkehrbar": "ja",
+   "haeufigkeit": "gelegentlich",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Chevron im Kreis",
+   "grund_heute": "Summen klappen auf",
+   "grund_beleg": "CLAUDE.md 24.12.2026",
+   "aehnliche_situationen": [
+    "S31",
+    "S32"
+   ]
+  },
+  {
+   "id": "S30",
+   "ort": "Sheet Geld überweisen",
+   "bild": "50, 51, 52",
+   "zweck": "Differenz erkennen und abhaken",
+   "umfang": "1 Zeile",
+   "folgen": "Geld nachträglich bewegen",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "alt → neu",
+   "loesung_heute": "Orange «!», Betrag der Differenz, Hinweis",
+   "grund_heute": "Plan nach dem Erledigen geändert",
+   "grund_beleg": "CLAUDE.md «!»",
+   "aehnliche_situationen": [
+    "S28"
+   ]
+  },
+  {
+   "id": "S31",
+   "ort": "Sheet Rückstellungskonto",
+   "bild": "18",
+   "zweck": "Erwarteten Stand aufklappen",
+   "umfang": "etwa 6 Unterzeilen",
+   "folgen": "keine",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Kachel mit Chevron im Kreis",
+   "grund_heute": "ersetzt «Wie wird das berechnet?»",
+   "grund_beleg": "CLAUDE.md",
+   "aehnliche_situationen": [
+    "S29"
+   ]
+  },
+  {
+   "id": "S32",
+   "ort": "Laufender Monat",
+   "bild": "21",
+   "zweck": "Erwartete Kontostände aufklappen",
+   "umfang": "2 Zeilen",
+   "folgen": "keine",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Zeile mit Chevron im Kreis",
+   "grund_heute": "Summen klappen auf",
+   "grund_beleg": "CLAUDE.md",
+   "aehnliche_situationen": [
+    "S29"
+   ]
+  },
+  {
+   "id": "S33",
+   "ort": "Sheet Rechnungen bezahlen",
+   "bild": "16",
+   "zweck": "Rechnung als bezahlt abhaken",
+   "umfang": "2 bis etwa 9",
+   "folgen": "Geld verlässt das Konto (ausserhalb der App)",
+   "umkehrbar": "ja",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Kreis-Haken links, Rest öffnet",
+   "grund_heute": "gleiche Zeile, ohne Bezahlart, da alle manuell",
+   "grund_beleg": "billRow, billSub withPay",
+   "aehnliche_situationen": [
+    "S5",
+    "S17",
+    "S28",
+    "S38"
+   ]
+  },
+  {
+   "id": "S34",
+   "ort": "Sheet Rechnungen bezahlen",
+   "bild": "fitness-aus-schritt4",
+   "zweck": "Rechnung öffnen",
+   "umfang": "1 Ziel",
+   "folgen": "keine",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Zeile mit ›, gleiches Sheet wie Schritt 2",
+   "grund_heute": "alles bleibt änderbar",
+   "grund_beleg": "GELDFLUSS Grenzen",
+   "aehnliche_situationen": [
+    "S6",
+    "S18"
+   ]
+  },
+  {
+   "id": "S35",
+   "ort": "Sheet Rückstellungskonto",
+   "bild": "17, 60, 61",
+   "zweck": "Stand mit E-Banking vergleichen",
+   "umfang": "2 Buttons, 1 Zahl",
+   "folgen": "setzt Kontostand, löst Ausgleich aus",
+   "umkehrbar": "ja",
+   "haeufigkeit": "monatlich",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "mit E-Banking",
+   "loesung_heute": "wie Lohn; bei Abweichung «Mit Abweichung fortfahren»",
+   "grund_heute": "gleiche Aufgabe, gleiches Muster",
+   "grund_beleg": "CLAUDE.md UX-Regeln",
+   "aehnliche_situationen": [
+    "S16"
+   ]
+  },
+  {
+   "id": "S36",
+   "ort": "Sheet Rückstellungskonto",
+   "bild": "61, 62",
+   "zweck": "Quelle für Ausgleich wählen",
+   "umfang": "1 bis etwa 7",
+   "folgen": "bewegt Geld, verkleinert Budget",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "ja, Budgetrest",
+   "loesung_heute": "Chips ohne Vorauswahl, Überweisung darunter",
+   "grund_heute": "Aaron wählt selbst",
+   "grund_beleg": "CLAUDE.md; für Chips kein Grund gefunden",
+   "aehnliche_situationen": [
+    "S21",
+    "S24"
+   ]
+  },
+  {
+   "id": "S37",
+   "ort": "Sheet Rückstellungskonto",
+   "bild": "63",
+   "zweck": "Ausgleich abhaken",
+   "umfang": "1 Zeile",
+   "folgen": "Schritt gilt als erledigt",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "ja",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Ganze Zeile ist Haken",
+   "grund_heute": "Ausgleichszahlung wird abgehakt, nichts aufzuklappen",
+   "grund_beleg": "CLAUDE.md; Fläche kein Grund gefunden",
+   "aehnliche_situationen": [
+    "S28"
+   ]
+  },
+  {
+   "id": "S38",
+   "ort": "Hinweise",
+   "bild": "02, 21",
+   "zweck": "Notiz abhaken",
+   "umfang": "wenige",
+   "folgen": "keine",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "nein",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Kreis-Haken, Text durchgestrichen",
+   "grund_heute": "Aufgabe erledigt",
+   "grund_beleg": ".done-t",
+   "aehnliche_situationen": [
+    "S5",
+    "S28"
+   ]
+  },
+  {
+   "id": "S39",
+   "ort": "Vergleich Vorlage",
+   "bild": "vorlage-fitness",
+   "zweck": "Fälligkeitsmonat einer Rückstellung setzen",
+   "umfang": "12",
+   "folgen": "ändert die Vorlage",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "aktueller Monat",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Dropdown",
+   "grund_heute": "Standardwert vorhanden",
+   "grund_beleg": "itemSheet",
+   "aehnliche_situationen": [
+    "S23"
+   ]
+  },
+  {
+   "id": "S40",
+   "ort": "Notiz-Sheet",
+   "bild": "notiz",
+   "zweck": "Monat für Notiz wählen",
+   "umfang": "13",
+   "folgen": "keine",
+   "umkehrbar": "ja",
+   "haeufigkeit": "selten",
+   "standardwert_ueblich": "aktueller Monat",
+   "vergleich_noetig": "nein",
+   "loesung_heute": "Dropdown",
+   "grund_heute": "langer Bereich mit Vorauswahl",
+   "grund_beleg": "noteSheet",
+   "aehnliche_situationen": [
+    "S23"
+   ]
+  }
+ ]
+}

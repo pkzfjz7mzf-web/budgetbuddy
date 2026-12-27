@@ -55,8 +55,8 @@ Keine Funktion, keinen Bildschirm und keinen Text bauen, den Aaron nicht verlang
 ## Designsystem (Vorgehen mit Aaron festgelegt am 27.12.2026)
 Iterativ, App-Umbau zuletzt: 1 Audit → 2 Grundlagen (Farbkonzept, Schrift, Abstände, Tokens) → 3 Komponenten, Familie für Familie → 4 Muster und Regeln → 5 ganze Bildschirme als Probe → 6 App-Umbau. Jede Etappe erst nach Aarons OK.
 - **Jeder Unterschied braucht einen ausdrücklichen Grund** (Aaron, 27.12.2026). Ziel ist nicht, möglichst wenige Komponenten zu haben. Gleiches in gleicher Situation gleich lösen, Standards nutzen, nichts abschaffen, ohne den heutigen Grund zu kennen.
-- **Methode des Audits:** `docs/designsystem/methode.md` (von Aaron bestätigt). Claude ist verantwortlich für das fachliche Prüfen, Aaron entscheidet. Die Beurteilungen im ersten Audit sind zurückgezogen, brauchbar sind nur die Messwerte.
-- Erstes Audit: Inhalt in `docs/designsystem/audit.html`, Beispiele zieht `tools/build-audit.py` aus der laufenden App. Kommentierbar als Artefakt (Link in `docs/STATUS.md`).
+- **Methode des Audits:** `docs/designsystem/methode.md` (von Aaron bestätigt). Claude ist verantwortlich für das fachliche Prüfen, Aaron entscheidet. Das erste Audit (nur noch im Git-Verlauf) ist zurückgezogen.
+- Audit-Ergebnisse: einzige Quelle `docs/designsystem/befunde-*.json`, Seite wird mit `tools/build-audit.py` erzeugt (Bilder aus `tools/audit_capture.py`). Kommentierbar als Artefakt (Link in `docs/STATUS.md`). Kein Befund ohne eigenes Nachstellen oder Messen.
 - Bis zum Umbau gilt für die App der Code, das Designsystem beschreibt das Ziel und ist so gekennzeichnet. In dieser Zeit keine neuen Oberflächen in der App bauen, nur Fehler beheben.
 - Kommentare in Claude müssen immer möglich bleiben (Testapp und Designsystem je ein festes Artefakt). Komponenten bekommen feste ids, weil Kommentare an der Seitenstruktur hängen. Vor einem grossen Umbau offene Kommentare zuerst abarbeiten.
 

@@ -108,7 +108,19 @@ def provision(s):
     v=s.js("()=>(__bb.provisionSoll(M)-50).toFixed(2)"); s.fill('#layer input[data-f=ist]', v); s.shot('61-stand-zu-tief'); s.click('#layer .chipbtn', 0); s.shot('62-ausgleich-gewaehlt'); s.act('rcSave'); s.shot('63-ausgleich-abhaken'); s.js(CLOSE); s.shot('64-monat-ausgleich-offen')
 def dark(s):
     s.start_draft(); s.js("()=>{ document.documentElement.setAttribute('data-theme','dark'); }"); s.shot('70-dunkel-monat'); s.act('stepReview') if False else None; s.act('stepSalary'); s.shot('71-dunkel-lohn')
-SCENARIOS = [normal, bills, tax, changed, provision, dark]
+def ready(s): s.start_draft(); salary(s); review(s); distribute(s); transfer(s)
+def belege(s):
+    """Belegbilder zu einzelnen Befunden (docs/designsystem/befunde-start.json)."""
+    s.start_draft(); s.js("()=>{ __bb.ACT.addBill({dataset:{id:M.id}}) }"); s.fill('#layer input[data-f=name]','Jacke'); s.fill('#layer input[data-f=amount]','200'); s.p.locator('#layer .chipbtn',has_text='Kleidung').click(); s.shot('80-budget-im-minus'); s.js(CLOSE)
+    s.act('toggleSidebar'); s.shot('81-seitenleiste'); s.act('toggleSidebar')
+    s.js("()=>__bb.ACT.stepReview({dataset:{id:M.id}})"); s.p.locator('#layer [data-act=reviewBill]',has_text='Fitness').click(); s.p.wait_for_timeout(400); s.fill('#layer input[data-f=amount]','1200'); s.click('#layer .chipbtn',1); s.act('sheetDone'); s.js(CLOSE); s.act('stepSalary'); s.shot('82-lohn-mit-minderbetrag'); s.js(CLOSE)
+def belege2(s):
+    ready(s); s.js("()=>{ __bb.state.view=null; __bb.state.tab='today'; __bb.render(); }"); s.shot('83-today-nach-unterbruch'); s.act('openMonth')
+    s.js("()=>{ M.items.find(i=>i.id==='freizeit').amount+=50; M.items.find(i=>i.id==='generell').amount-=50; __bb.saveMonth(M); __bb.render(); }"); s.act('stepTransfers'); s.shot('84-ausruf-vorher')
+    b=s.p.locator('#layer [data-act=toggleSent][data-acc=a_revolut]'); b.click(); s.p.wait_for_timeout(300); b.click(); s.shot('85-ausruf-nach-zwei-tipps'); s.js(CLOSE)
+def meldung(s):
+    s.js(DRAFT); s.act('closeMonth'); s.click('.dialog [data-v=yes]'); s.p.locator('#st-stepSalary').click(); s.p.wait_for_timeout(300); d=s.out/s.device; d.mkdir(parents=True, exist_ok=True); s.p.screenshot(path=str(d/'86-meldung-ueber-button.png'))
+SCENARIOS = [normal, bills, tax, changed, provision, dark, belege, belege2, meldung]
 if __name__ == '__main__':
     out = sys.argv[1]
     for d in DEVICES:
