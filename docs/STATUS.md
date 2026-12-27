@@ -177,3 +177,8 @@ Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohnt
 - Empfehlungen und sechs Fragen des ersten Audits zurückgezogen (inkl. «Chips fallen weg», «eine Zeile für alles»).
 - Vorgehen in sechs Schritten von Aaron grundsätzlich bestätigt. Aaron prüft nicht selbst mit, das fachliche Prüfen liegt bei Claude.
 - Rahmen als Entwurf in `docs/designsystem/methode.md`. **Wartet auf Aarons OK**, danach Probelauf nur mit «Monat starten».
+
+## 27.12.2026 – Audit: Probelauf «Monat starten» läuft
+- Rahmen von Aaron bestätigt, auch die vier getrennten Prüfer (Agenten).
+- Aufnahme: `python3 tools/audit_capture.py <zielordner>` (45 Zustände × iPhone, iPad, MacBook, Bild und Messwerte). Auch als Modul zum Nachstellen.
+- Danach: Befunde gegenprüfen (methode.md Abschnitt 7), Inventar mit Urteilen, Aaron zum Kommentieren geben. In der App wird bis zum Umbau nichts geändert ausser Fehlern, und auch die erst nach Aarons OK.
