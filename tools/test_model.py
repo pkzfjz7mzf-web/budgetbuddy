@@ -28,7 +28,9 @@ SETUP = r"""()=>{
   act.close.reserve={account:'a_reserve', soll:4800, ist:4800, alloc:[]};
   act.status='closed'; act.closedAt=Date.now();
   (act.bills||[]).forEach(b=>{ b.paid=true; });
-  const m=__bb.newMonth('2027-01', 45, []); S.months[m.id]=m;
+  /* Monat nach dem laufenden Demo-Monat (die Demo richtet sich nach dem heutigen Datum). */
+  const [y,mo]=act.key.split('-').map(Number), nk=mo===12 ? (y+1)+'-01' : y+'-'+String(mo+1).padStart(2,'0');
+  const m=__bb.newMonth(nk, 45, []); S.months[m.id]=m;
   m.items.find(i=>i.id==='generell').amount += 45;
   window.M=m; window.sal='a_haupt';
   window.TR=()=>Object.fromEntries(__bb.transfersOf(M).map(g=>[g.account, g.amount]));
@@ -78,7 +80,7 @@ SCENARIOS = [
 
 # Hilfen für die Zustände: alles nach Plan überweisen, alles bezahlen.
 HELP = r"""()=>{
-  window.SENDALL=()=>{ const s=M.start.sent={}; __bb.transferRows(M).forEach(g=>{ if(g.amount) s[g.account]=g.amount; }); };
+  window.SENDALL=()=>{ M.start.sent={}; __bb.ACT.sentAll({dataset:{id:M.id}}); };
   window.ST=()=>__bb.startState(M);
   window.ROW=acc=>__bb.transferRows(M).find(g=>g.account===acc);
   window.STEP=act=>document.querySelector('[data-act='+act+']');
@@ -86,17 +88,21 @@ HELP = r"""()=>{
 
 UI = [
   ('Schritt 3 gesperrt, solange Rechnungen nicht geprüft sind',
-   "()=>{ M.start.salary=true; M.start.sent={}; M.bills.forEach(b=>{ b.arrived=false; }); __bb.saveMonth(M); __bb.state.view={type:'month', id:M.id}; __bb.render(); return {ok: STEP('stepTransfers').disabled===true && STEP('stepTransfers').textContent.includes('Zuerst Rechnungen prüfen'), info:STEP('stepTransfers').textContent}; }"),
-  ('Rechnungen prüfen: «x von n geprüft», teilweise = halb gefüllter Kreis',
-   "()=>{ M.bills[0].arrived=true; __bb.render(); const r=STEP('stepReview'); return {ok: ST().review==='part' && r.querySelector('.step-n.part')!==null && r.textContent.includes('1 von '+M.bills.length+' geprüft'), info:r.textContent}; }"),
+   "()=>{ M.start.salary=true; M.start.sent={}; M.bills.forEach(b=>{ b.arrived=false; }); __bb.saveMonth(M); __bb.state.view={type:'month', id:M.id}; __bb.render(); return {ok: STEP('stepTransfers').disabled===true && !STEP('stepTransfers').textContent.includes('Zuerst'), info:STEP('stepTransfers').textContent}; }"),
+  ('Rechnungen prüfen: «x von n eingegangen», teilweise = halb gefüllter Kreis',
+   "()=>{ M.bills[0].arrived=true; __bb.render(); const r=STEP('stepReview'); return {ok: ST().review==='part' && r.querySelector('.step-n.part')!==null && r.textContent.includes('1 von '+M.bills.length+' eingegangen'), info:r.textContent}; }"),
   ('Nach dem Prüfen ist Schritt 3 frei',
    "()=>{ M.bills.forEach(b=>{ b.arrived=true; }); __bb.saveMonth(M); __bb.render(); return {ok: STEP('stepTransfers').disabled===false && ST().review==='done', info:{A:A()}}; }"),
   ('Fünf Schritte in der richtigen Reihenfolge',
    "()=>{ const t=[...document.querySelectorAll('.steps .row .t')].map(e=>e.textContent); return {ok: JSON.stringify(t)===JSON.stringify(['Lohn bestätigen','Rechnungen prüfen','Geld überweisen','Rechnungen bezahlen','Rückstellungskonto prüfen']), info:t}; }"),
-  ('Schritt 5 gesperrt, bis das Geld überwiesen ist',
-   "()=>{ M.start.sent={}; M.start.provision=null; __bb.saveMonth(M); __bb.render(); const b=STEP('stepProvision'); return {ok: b.disabled===true && b.textContent.includes('Zuerst Geld überweisen'), info:b.textContent}; }"),
+  ('Reihenfolge: Schritte 4 und 5 gesperrt, bis Schritt 3 erledigt ist',
+   "()=>{ M.start.sent={}; M.start.provision=null; M.bills.forEach(b=>{ if(b.pay!=='auto') b.paid=false; }); __bb.saveMonth(M); __bb.render(); return {ok: STEP('stepPay').disabled===true && STEP('stepProvision').disabled===true, info:ST().open}; }"),
   ('Geld überweisen: Betrag pro Konto gespeichert, alle überwiesen = erledigt',
-   "()=>{ SENDALL(); __bb.render(); return {ok: ST().transfers==='done' && Object.values(M.start.sent).every(v=>typeof v==='number') && STEP('stepProvision').disabled===false, info:M.start.sent}; }"),
+   "()=>{ SENDALL(); __bb.render(); const v=Object.values(M.start.sent); return {ok: ST().transfers==='done' && v.every(x=>typeof x.amount==='number' && x.lines) && STEP('stepPay').disabled===false && STEP('stepProvision').disabled===true, info:{sent:M.start.sent, open:ST().open}}; }"),
+  ('Reihenfolge: Schritt 5 frei, sobald alle Rechnungen bezahlt sind',
+   "()=>{ M.bills.forEach(b=>{ if(b.pay!=='auto') b.paid=true; }); __bb.saveMonth(M); __bb.render(); const r=STEP('stepProvision').disabled===false; M.bills.forEach(b=>{ if(b.pay!=='auto') b.paid=false; }); __bb.saveMonth(M); __bb.render(); return {ok:r, info:ST().open}; }"),
+  ('Reihenfolge: Schritt 2 gesperrt bis Lohn bestätigt, Haken aus Today bleiben',
+   "()=>{ M.start.salary=false; M.bills.forEach((b,i)=>{ b.arrived=i===0; }); __bb.render(); const dis=STEP('stepReview').disabled, part=STEP('stepReview').querySelector('.step-n.part')!==null, kept=M.bills[0].arrived;\n      M.bills.forEach(b=>{ b.arrived=true; }); __bb.render(); const dis2=STEP('stepReview').disabled; M.start.salary=true; __bb.render(); const ok3=STEP('stepReview').disabled===false;\n      return {ok: dis && part && kept && dis2 && ok3, info:{dis, part, dis2, ok3}}; }"),
   ('Abweichung beim Rückstellungskonto: erst erledigt, wenn der Ausgleich abgehakt ist',
    """()=>{ M.bills.filter(b=>b.pay!=='auto').forEach(b=>{ b.paid=true; }); const s=__bb.provisionSoll(M); M.start.provision={soll:s, ist:s-50, balanced:true, via:'reserve'}; __bb.saveMonth(M); __bb.render();
       const before=ST().provision, t1=STEP('stepProvision').textContent;
@@ -111,7 +117,9 @@ UI = [
    """()=>{ M.start.provision=null; __bb.saveTemplate(); M.bills.forEach(b=>{ b.arrived=true; }); SENDALL(); const before=JSON.stringify(M.start.sent);
       const fz=__bb.state.plan.items.find(i=>i.id==='freizeit'); fz.amount+=50; __bb.saveTemplate(); __bb.render(); const g=ROW('a_revolut'), t=STEP('stepTransfers').textContent;
       const kept=Object.keys(JSON.parse(before)).every(k=>k in M.start.sent);
-      return {ok: kept && g.state==='warn' && g.diff===50 && ST().transfers==='warn' && t.includes('CHF 50.00 überweisen') && STEP('stepTransfers').querySelector('.step-n.warn')!==null, info:{g:{state:g.state, diff:g.diff}, t, kept}}; }"""),
+      __bb.ACT.stepTransfers({dataset:{id:M.id}}); __bb.ACT.xToggle(document.querySelector('#layer [data-x$=a_revolut]')); const subs=[...document.querySelectorAll('#layer .row.xsub')].map(r=>r.textContent); __bb.ACT.sheetClose();
+      const why=subs.some(x=>x.includes('Freizeit') && x.includes('→') && x.includes('50.00')) && subs.some(x=>x.includes('Noch überweisen')) && !subs.some(x=>x.includes('Schon überwiesen'));
+      return {ok: why && kept && g.state==='warn' && g.diff===50 && ST().transfers==='warn' && t.includes('CHF 50.00 überweisen') && STEP('stepTransfers').querySelector('.step-n.warn')!==null, info:{g:{state:g.state, diff:g.diff}, t, kept, subs}}; }"""),
   ('Differenz erledigt (Haken bei «!»): Schritt wieder erledigt',
    "()=>{ __bb.ACT.toggleSent({dataset:{month:M.id, acc:'a_revolut'}}); return {ok: ROW('a_revolut').state==='done' && ST().transfers==='done', info:ROW('a_revolut')}; }"),
   ('Vorlage −CHF 100 Freizeit nach dem Überweisen: «!» CHF 100.00 holen',
@@ -149,7 +157,7 @@ UI = [
    """()=>{ const sum=__bb.provisionParts(M).reduce((a,p)=>a+p.v,0); return {ok: Math.abs(sum-__bb.provisionSoll(M))<0.01, info:{sum, soll:__bb.provisionSoll(M)}}; }"""),
   ('Reservenkonto: Zusammensetzung ergibt den erwarteten Stand',
    """()=>{ const sum=__bb.reserveParts(M).reduce((a,p)=>a+p.v,0); return {ok: Math.abs(sum-__bb.reserveSoll(M))<0.01, info:{sum, soll:__bb.reserveSoll(M)}}; }"""),
-  ('Alte Daten: Haken «true» wird zum Betrag, «Später» fällt weg, «geprüft» = eingetroffen',
+  ('Alte Daten: Haken «true» wird zum Betrag, «Später» fällt weg, «geprüft» = eingegangen',
    """()=>{ const keep=JSON.stringify({s:M.start, b:M.bills}); M.start.sent={a_revolut:true}; M.start.review=true; M.bills.forEach(b=>{ delete b.arrived; }); const fb=M.bills.find(b=>b.src==='reserve'); if(fb) fb.later=true;
       __bb.normalize(); const ok=typeof M.start.sent.a_revolut==='number' && M.start.sent.a_revolut===ROW('a_revolut').amount && !M.bills.some(b=>b.later) && M.bills.every(b=>b.arrived) && M.start.review===undefined;
       const k=JSON.parse(keep); M.start=k.s; M.bills=k.b; return {ok, info:M.start.sent}; }"""),
@@ -160,13 +168,17 @@ LOHNMONAT = [
   ('Nächster Monat als Entwurf, solange der aktuelle läuft',
    "()=>{ const c=__bb.curMonth(), n=__bb.nextDraft(); window.C=c; window.N=n; return {ok: c.status==='active' && n && n.status==='draft', info:{c:c&&c.key, n:n&&n.key}}; }"),
   ('Start des nächsten Monats wartet auf den Abschluss',
-   "()=>{ const S=__bb.startState(N); __bb.state.view={type:'month', id:N.id}; __bb.render(); const b=document.querySelector('[data-act=stepSalary]');\n      return {ok: !!S.waitPrev && !S.ready && b.disabled && b.textContent.includes('abschliessen') && document.querySelector('[data-act=stepReview]').disabled===false, info:S.waitPrev}; }"),
+   "()=>{ const S=__bb.startState(N); __bb.state.view={type:'month', id:N.id}; __bb.render(); const b=document.querySelector('[data-act=stepSalary]');\n      return {ok: !!S.waitPrev && !S.ready && b.disabled && S.open.every(x=>!x), info:S.open}; }"),
   ('Today: Lohn erwartet, «Abschluss starten» jederzeit, Rechnungen des nächsten Monats',
-   """()=>{ __bb.state.view=null; __bb.state.tab='today'; __bb.render(); const t=document.querySelector('#main').textContent, d=__bb.expectedPayday(C.key);
-      const ds=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
-      return {ok: t.includes('Lohn um den '+ds+' erwartet') && !!document.querySelector('[data-act=openMonth]') && t.includes('Abschluss starten') && t.includes('Rechnungen im '+['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][+N.key.slice(5)-1]) && !t.includes('bezahlt'), info:t.slice(0,300)}; }"""),
+   """()=>{ __bb.state.view=null; __bb.state.tab='today'; __bb.render(); const t=document.querySelector('#main').textContent;
+      return {ok: /Nächster Lohn (in \\d+ Tagen|morgen|heute|erwartet)/.test(t) && !!document.querySelector('#main .due-card .chip.run') && !!document.querySelector('[data-act=openMonth]') && t.includes('Abschluss starten') && t.includes('Rechnungen im '+['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][+N.key.slice(5)-1]) && !t.includes('bezahlt'), info:t.slice(0,300)}; }"""),
   ('Today: Haken = eingetroffen, übernommen in Schritt 2',
    """()=>{ const b=N.bills[0]; document.querySelector('#main [data-act=toggleArrived]').click(); return {ok: b.arrived===true && __bb.startState(N).review!=='open' || N.bills.length===0, info:b}; }"""),
+  ('Abschluss-Schritte zeigen Zustände, Schritt 2 erst nach Schritt 1',
+   """()=>{ const keep=JSON.stringify(C.close); C.close.rest=null; C.close.reserve=null; __bb.state.view={type:'month', id:C.id}; __bb.render();
+      const r=document.querySelector('[data-act=stepReserve]'), dis=r.disabled; C.close.rest={essen:0, freizeit:0, kleidung:0, haushalt:0}; __bb.render();
+      const done1=document.querySelector('[data-act=stepRest] .step-n.done')!==null, dis2=document.querySelector('[data-act=stepReserve]').disabled;
+      C.close=JSON.parse(keep); __bb.render(); return {ok: dis && done1 && !dis2, info:{dis, done1, dis2}}; }"""),
   ('Abschluss: Entwurf bekommt den Übertrag, danach Start frei',
    """async ()=>{ C.close.rest={essen:30, freizeit:0, kleidung:0, haushalt:0}; C.close.reserve={account:'a_reserve', soll:1, ist:1, alloc:[]}; __bb.saveMonth(C);
       const p=__bb.ACT.closeMonth({dataset:{id:C.id}}); await new Promise(r=>setTimeout(r,50)); document.querySelector('.dialog [data-v=yes]').click(); await p;

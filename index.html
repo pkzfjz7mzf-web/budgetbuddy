@@ -166,7 +166,9 @@ button.row:active,a.row:active{background:var(--sunken)}
 .today-date{margin:8px 0 18px;font:700 34px/1.15 var(--f);letter-spacing:-.02em}
 .due-card{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .due-card .k{font-size:15px;color:var(--muted)}
-.due-card .big{font-size:22px;font-weight:700;margin-top:2px}
+.due-card .big{font-size:22px;font-weight:700;margin-top:2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.due-card .big + .k{margin-top:4px}
+.due-card .big .chip{font-size:13px}
 .check{flex:none;width:26px;height:26px;border-radius:13px;border:2px solid var(--line-strong);display:grid;place-items:center;color:transparent}
 .check svg{width:16px;height:16px;stroke-width:3}
 [aria-checked="true"] .check{background:var(--ok);border-color:var(--ok);color:var(--ok-ink)}
@@ -338,10 +340,10 @@ const APP_VERSION = '1.4';
 const CHANGELOG = [
   {v:'1.4', date:null, items:[
     'Haken bleiben erhalten, wenn du die Budgetvorlage während des Starts änderst. Stimmt ein Betrag danach nicht mehr, zeigt ein «!», wie viel du noch überweisen oder holen musst.',
-    'Jeder Schritt zeigt seinen Zustand: erledigt, teilweise erledigt, offen oder «!» bei einer Änderung.',
-    'Rechnungen prüfen heisst abhaken, ob die Rechnung eingetroffen ist. Ist sie nicht gekommen, verschiebst du die Fälligkeit direkt.',
+    'Jeder Schritt zeigt seinen Zustand: erledigt, teilweise erledigt, offen oder «!» bei einer Änderung. Die Schritte gehen der Reihe nach.',
+    'Rechnungen prüfen heisst abhaken, ob die Rechnung eingegangen ist. Ist sie nicht gekommen, verschiebst du die Fälligkeit direkt.',
     '«Später» gibt es nicht mehr. Alle Rechnungen bezahlst du beim Start.',
-    'Today zeigt die Rechnungen für den nächsten Start zum Abhaken und wann der Lohn erwartet wird. Den Abschluss kannst du jederzeit starten.',
+    'Today zeigt den laufenden Monat, wann der nächste Lohn ungefähr kommt und die Rechnungen für den nächsten Start zum Abhaken. Den Abschluss kannst du jederzeit starten.',
     'Zeilen mit einer Summe klappen auf und zeigen, woraus sie besteht.',
     'Rechnungen zeigen, von welchem Konto du bezahlst.']},
   {v:'1.3', date:'2026-12-24', items:[
@@ -687,7 +689,7 @@ function syncDraft(m){
     items.push(it);
   }
   const prev=new Map((m.bills||[]).filter(b=>!b.from && b.src!=='extra').map(b=>[b.item,b]));
-  /* Geprüfte Angaben zu einer Rechnung bleiben: eingetroffen, bezahlt, korrigierter Betrag und Ausgleich. */
+  /* Geprüfte Angaben zu einer Rechnung bleiben: eingegangen, bezahlt, korrigierter Betrag und Ausgleich. */
   const fresh=makeBills(items.filter(i=>!i.once), m.key, []).map(b=>{ const q=prev.get(b.item); if(q){ b.id=q.id; if(!isAuto(b)) b.paid=!!q.paid;
       if(q.planned!=null && r2(q.amount)!==r2(q.planned)) b.amount=q.amount;
       ['arrived','netted','adjust'].forEach(k=>{ if(k in q) b[k]=q[k]; else delete b[k]; }); } return b; });
@@ -783,19 +785,21 @@ function viewToday(){
   const t=new Date(), cur=curMonth();
   let h='<h1 class="today-date">'+WEEKDAYS[t.getDay()]+', '+t.getDate()+'. '+MONTHS[t.getMonth()]+'</h1>';
   if(!cur) return h;
+  /* Wichtig auf Today: welcher Monat läuft und wann der nächste Lohn ungefähr kommt. Der Lohntag ist nur eine Erwartung. */
+  const head='<div class="big">'+mLabel(cur.key)+' '+statusChip(cur)+'</div>';
   if(cur.status==='draft'){
-    h+='<div class="card due-card"><div><div class="k">'+mLabel(cur.key)+'</div><div class="big">Noch nicht gestartet</div></div>'
-      +'<button class="btn" data-act="openMonth" data-id="'+cur.id+'">Monat starten</button></div>';
+    h+='<div class="card due-card"><div>'+head+'</div><button class="btn" data-act="openMonth" data-id="'+cur.id+'">Monat starten</button></div>';
   } else {
-    const pd=expectedPayday(cur.key), soon=daysUntil(pd)<=3;
-    h+='<div class="card due-card"><div><div class="k">Nächster Monatsabschluss · '+mLabel(cur.key)+'</div><div class="big">Lohn um den '+fmtDate(pd)+' erwartet</div></div>'
+    const d=daysUntil(expectedPayday(cur.key)), soon=d<=3;
+    const when = d<0 ? 'Nächster Lohn erwartet' : d===0 ? 'Nächster Lohn heute' : d===1 ? 'Nächster Lohn morgen' : 'Nächster Lohn in '+d+' Tagen';
+    h+='<div class="card due-card"><div>'+head+'<div class="k">'+when+'</div></div>'
       +'<button class="btn'+(soon?'':' sec')+'" data-act="openMonth" data-id="'+cur.id+'">Abschluss starten</button></div>';
   }
-  /* Rechnungen für den nächsten Start: abhaken, sobald sie eingetroffen sind (automatische: abgebucht). Bezahlt wird beim Start. */
+  /* Rechnungen für den nächsten Start: abhaken, sobald sie eingegangen sind (automatische: abgebucht). Bezahlt wird beim Start. */
   const nm = cur.status==='draft' ? cur : nextDraft();
   if(nm){
     const bills=nm.bills||[];
-    h+='<div class="sec-title">Rechnungen im '+mName(nm.key)+(bills.length?'<small>'+bills.filter(b=>b.arrived).length+' von '+bills.length+' geprüft</small>':'')+'</div>';
+    h+='<div class="sec-title">Rechnungen im '+mName(nm.key)+(bills.length?'<small>'+bills.filter(b=>b.arrived).length+' von '+bills.length+' eingegangen</small>':'')+'</div>';
     h+='<div class="list">'+(bills.length ? bills.map(b=>reviewRow(b,nm)).join('') : '<div class="empty">Keine fällig</div>')+'</div>';
   }
   return h;
@@ -905,11 +909,11 @@ function viewMonth(m){
     const S=startState(m), sub=stepSubs(m, S);
     side+=availHtml(avail);
     side+='<div class="sec-title">Start-Schritte</div><div class="list steps">'
-      + stepRow(1, S.salary, 'Lohn bestätigen', sub[0], 'stepSalary', m.id, !!S.waitPrev)
-      + stepRow(2, S.review, 'Rechnungen prüfen', sub[1], 'stepReview', m.id)
-      + stepRow(3, S.transfers, 'Geld überweisen', sub[2], 'stepTransfers', m.id, !!S.lock3)
-      + stepRow(4, S.pay, 'Rechnungen bezahlen', sub[3], 'stepPay', m.id, !!S.waitPrev)
-      + stepRow(5, S.provision, 'Rückstellungskonto prüfen', sub[4], 'stepProvision', m.id, !!S.lock5)
+      + stepRow(1, S.salary, 'Lohn bestätigen', sub[0], 'stepSalary', m.id, !S.open[0])
+      + stepRow(2, S.review, 'Rechnungen prüfen', sub[1], 'stepReview', m.id, !S.open[1])
+      + stepRow(3, S.transfers, 'Geld überweisen', sub[2], 'stepTransfers', m.id, !S.open[2])
+      + stepRow(4, S.pay, 'Rechnungen bezahlen', sub[3], 'stepPay', m.id, !S.open[3])
+      + stepRow(5, S.provision, 'Rückstellungskonto prüfen', sub[4], 'stepProvision', m.id, !S.open[4])
       + '</div>';
     side+='<button class="btn wide" style="margin-top:16px" data-act="startMonth" data-id="'+m.id+'"'+(S.ready?'':' disabled')+'>Monat starten</button>';
     side+=hintsHtml(m, monthNotes(m));
@@ -918,8 +922,8 @@ function viewMonth(m){
     const c=m.close||{};
     const ready = c.rest && c.reserve;
     side+='<div class="sec-title">Abschluss-Schritte</div><div class="list steps">'
-      + stepRow(1, !!c.rest, 'Restbeträge erfassen', c.rest ? chf(restTotal(m))+' Übertrag' : flexItems(m.items).length+' Budgets', 'stepRest', m.id)
-      + stepRow(2, !!c.reserve, 'Reservenkonto prüfen', c.reserve ? reserveSummary(c.reserve) : reserveAccount() ? chf(reserveSoll(m))+' erwartet' : 'Kein Reservenkonto', 'stepReserve', m.id)
+      + stepRow(1, c.rest?'done':'open', 'Restbeträge erfassen', c.rest ? chf(restTotal(m))+' Übertrag' : flexItems(m.items).length+' Budgets', 'stepRest', m.id)
+      + stepRow(2, c.reserve?'done':'open', 'Reservenkonto prüfen', c.reserve ? reserveSummary(c.reserve) : reserveAccount() ? chf(reserveSoll(m))+' erwartet' : 'Kein Reservenkonto', 'stepReserve', m.id, !c.rest && !c.reserve)
       + '</div>';
     side+='<button class="btn wide" style="margin-top:16px" data-act="closeMonth" data-id="'+m.id+'"'+(ready?'':' disabled')+'>Monat abschliessen</button>';
     if(!ready) side+='<p class="hint">Erledige beide Schritte, dann kannst du '+mName(m.key)+' abschliessen.</p>';
@@ -943,7 +947,7 @@ function viewMonth(m){
   return h+'<div class="grid2"><div>'+main+'</div><div class="side">'+side+'</div></div>';
 }
 /* ---------- Zustände der Start-Schritte ----------
-   Gespeichert wird, was du getan hast (überwiesener Betrag, geprüfter Stand, eingetroffen, bezahlt).
+   Gespeichert wird, was du getan hast (überwiesener Betrag, geprüfter Stand, eingegangen, bezahlt).
    Der Zustand wird immer neu daraus berechnet: done (erledigt), part (teilweise), open, warn (Plan hat sich danach geändert).
    Rangfolge in der Anzeige: warn › done › part › open › gesperrt. Leere Schritte gelten als erledigt. */
 function countState(x, n){ return !n || x>=n ? 'done' : x>0 ? 'part' : 'open'; }
@@ -951,14 +955,18 @@ function rowsState(rows){ return rows.some(r=>r.state==='warn') ? 'warn' : count
 /* Überweisungen pro Konto mit dem, was schon überwiesen ist. diff > 0: noch überweisen, diff < 0: holen. */
 function transferRows(m){
   const sent=(m.start&&m.start.sent)||{}, list=transfersOf(m).map(g=>Object.assign({}, g));
-  for(const [acc,v] of Object.entries(sent)) if(typeof v==='number' && v!==0 && !list.some(g=>g.account===acc)) list.push({account:acc, name:accName(acc)||'Unbekanntes Konto', amount:0, items:[]});
+  for(const [acc,v] of Object.entries(sent)) if(sentAmount(v) && !list.some(g=>g.account===acc)) list.push({account:acc, name:accName(acc)||'Unbekanntes Konto', amount:0, items:[]});
   return list.map(g=>{
-    const v=sent[g.account], has=typeof v==='number';
-    g.done = has ? v : null; g.diff = has ? r2(g.amount-v) : null;
+    const v=sent[g.account], has=sentAmount(v)!=null;
+    g.done = has ? sentAmount(v) : null; g.diff = has ? r2(g.amount-g.done) : null; g.snap = v && typeof v==='object' ? v.lines : null;
     g.state = !has ? 'open' : g.diff===0 ? 'done' : 'warn';
     return g;
   }).filter(g=>g.amount!==0 || g.state==='warn');
 }
+/* Gespeichert pro Konto: {amount, lines} (Positionen beim Abhaken). Ältere Stände: nur der Betrag. */
+function sentAmount(v){ return typeof v==='number' ? v : v && typeof v.amount==='number' ? v.amount : null; }
+function transferLines(g){ const o={}; g.items.forEach(i=>{ o[i.name]=r2((o[i.name]||0)+i.amount); }); (g.nets||[]).forEach(n=>{ o[n.name]=r2((o[n.name]||0)-n.amount); }); return o; }
+function sentEntry(g){ return {amount:g.amount, lines:transferLines(g)}; }
 function diffAction(d){ return chf(Math.abs(d))+' '+(d>0?'überweisen':'holen'); }
 function billAccount(m, b){
   const sal=roles().salary;
@@ -972,30 +980,30 @@ function billSub(m, b, withPay){
 }
 function startState(m){
   const st=m.start||{}, avail=available(m.items, m.carryIn), pm=prevMonth(m), bills=m.bills||[];
-  const waitPrev = pm && pm.status!=='closed' ? 'Zuerst '+mName(pm.key)+' abschliessen' : '';
+  const waitPrev = !!(pm && pm.status!=='closed');
   const salary = st.salary ? 'done' : 'open';
   const review = countState(bills.filter(b=>b.arrived).length, bills.length);
-  const tr=transferRows(m), sentAny=tr.some(g=>g.done!=null);
-  /* Zuerst entscheiden, dann Geld bewegen. Ist schon Geld bewegt, bleibt der Schritt offen, damit du Änderungen siehst. */
-  const lock3 = waitPrev || (sentAny ? '' : !st.salary ? 'Zuerst Lohn bestätigen' : review!=='done' ? 'Zuerst Rechnungen prüfen' : avail>0 ? 'Zuerst '+chf(avail)+' verteilen' : avail<0 ? 'Zuerst '+chf(-avail)+' kürzen' : '');
-  const transfers = rowsState(tr);
+  const tr=transferRows(m), transfers = rowsState(tr);
   const pb=payBills(m), pay=countState(pb.filter(b=>b.paid).length, pb.length);
   const p=st.provision, soll=provisionSoll(m), d = p ? r2(p.ist-p.soll) : 0, fixOpen = !!(p && d && p.balanced && !p.fixSent);
-  const lock5 = waitPrev || (!p && transfers!=='done' ? 'Zuerst Geld überweisen' : '');
   const provision = !p ? 'open' : r2(p.soll)!==soll ? 'warn' : fixOpen ? 'part' : 'done';
-  const ready = !waitPrev && salary==='done' && review==='done' && transfers==='done' && pay==='done' && provision==='done' && avail===0;
-  return {avail, waitPrev, salary, review, tr, lock3, transfers, pb, pay, soll, d, fixOpen, lock5, provision, ready};
+  /* Reihenfolge verbindlich: Ein Schritt ist offen, wenn alle vorherigen erledigt sind («!» zählt als erledigt)
+     oder er selbst schon erledigt war, sobald der Lohn bestätigt ist. Gesperrt löscht nichts. */
+  const ok=x=>x==='done'||x==='warn', states=[salary, review, transfers, pay, provision];
+  const open=states.map((x,i)=> !waitPrev && (states.slice(0,i).every(ok) && (i!==2 || avail===0) || (i>0 && salary==='done' && ok(x))));
+  const ready = !waitPrev && states.every(x=>x==='done') && avail===0;
+  return {avail, waitPrev, salary, review, tr, transfers, pb, pay, soll, d, fixOpen, provision, open, ready};
 }
 function stepSubs(m, S){
   const st=m.start||{}, b=m.bills||[], p=st.provision;
-  const s1 = S.waitPrev || chf(sums(m.items).inc)+(st.salary?' bestätigt':' erwartet');
-  const s2 = !b.length ? 'Keine fällig' : b.filter(x=>x.arrived).length+' von '+b.length+' geprüft';
+  const s1 = chf(sums(m.items).inc)+(st.salary?' bestätigt':' erwartet');
+  const s2 = !b.length ? 'Keine fällig' : b.filter(x=>x.arrived).length+' von '+b.length+' eingegangen';
   const warn=S.tr.filter(g=>g.state==='warn');
-  const s3 = S.lock3 || (!S.tr.length ? 'Keine Überweisungen' : warn.length===1 ? diffAction(warn[0].diff) : warn.length ? warn.length+' Überweisungen anpassen'
-    : S.tr.filter(g=>g.state==='done').length+' von '+S.tr.length+' überwiesen');
-  const s4 = S.waitPrev || (!S.pb.length ? 'Keine fällig' : S.pb.filter(x=>x.paid).length+' von '+S.pb.length+' bezahlt');
-  const s5 = S.lock5 || (!p ? chf(S.soll)+' erwartet' : S.provision==='warn' ? chf(Math.abs(S.soll-p.soll))+(S.soll>p.soll?' mehr':' weniger')+' erwartet'
-    : S.fixOpen ? chf(Math.abs(S.d))+' ausgleichen' : S.d ? chf(Math.abs(S.d))+' ausgeglichen' : chf(p.ist)+' geprüft');
+  const s3 = !S.tr.length ? 'Keine Überweisungen' : warn.length===1 ? diffAction(warn[0].diff) : warn.length ? warn.length+' Überweisungen anpassen'
+    : S.tr.filter(g=>g.state==='done').length+' von '+S.tr.length+' überwiesen';
+  const s4 = !S.pb.length ? 'Keine fällig' : S.pb.filter(x=>x.paid).length+' von '+S.pb.length+' bezahlt';
+  const s5 = !p ? chf(S.soll)+' erwartet' : S.provision==='warn' ? chf(Math.abs(S.soll-p.soll))+(S.soll>p.soll?' mehr':' weniger')+' erwartet'
+    : S.fixOpen ? chf(Math.abs(S.d))+' ausgleichen' : S.d ? chf(Math.abs(S.d))+' ausgeglichen' : chf(p.ist)+' geprüft';
   return [s1,s2,s3,s4,s5];
 }
 /* Rechnungen, die du in Schritt 4 bezahlst: alle manuellen. */
@@ -1407,10 +1415,10 @@ function salarySheet(m){
       m.start.salary=true; saveMonth(m); Sheet.close();
     }};
 }
-/* Schritt 2: Rechnungen prüfen. Haken = eingetroffen (automatische: abgebucht). Antippen öffnet Betrag, Ausgleich und Fälligkeit.
+/* Schritt 2: Rechnungen prüfen. Haken = eingegangen (automatische: abgebucht). Antippen öffnet Betrag, Ausgleich und Fälligkeit.
    Bezahlt wird erst in Schritt 4. Dieselben Zeilen zeigt Today für den nächsten Start. */
 function reviewRow(b, m){
-  return xRow({check:{act:'toggleArrived', data:{month:m.id, bill:b.id}, state:b.arrived?'done':'open', label:b.name+' eingetroffen'},
+  return xRow({check:{act:'toggleArrived', data:{month:m.id, bill:b.id}, state:b.arrived?'done':'open', label:b.name+' eingegangen'},
     t:b.name, s:billSub(m,b,true), v:chf(b.amount), open:{act:'reviewBill', data:{month:m.id, bill:b.id}}});
 }
 function reviewSheet(m){
@@ -1418,7 +1426,7 @@ function reviewSheet(m){
     body(){
       const b=m.bills||[], add=addRow('addBill','','Rechnung hinzufügen').replace('data-kind=""','data-id="'+m.id+'"');
       let h='<div class="list">'+(b.length?b.map(x=>reviewRow(x,m)).join(''):'<div class="empty">Keine fällig</div>')+add+'</div>';
-      if(b.some(x=>!x.arrived)) h+='<button class="btn wide" style="margin-top:16px" data-act="reviewAll" data-id="'+m.id+'">Alle als geprüft markieren</button>';
+      if(b.some(x=>!x.arrived)) h+='<button class="btn wide" style="margin-top:16px" data-act="reviewAll" data-id="'+m.id+'">Alle als eingegangen markieren</button>';
       return h;
     }};
 }
@@ -1440,7 +1448,7 @@ function billReviewSheet(m, b){
         +(b.planned!=null&&billDiff(b)?'<div class="calc"><span>Geplant</span><span class="v">'+chf(b.planned)+'</span></div>':'')+'</div>'
         +'<p class="hint">Offen aus '+mName(b.from)+'.</p>';
       let h='<div class="list">'+fAmt(F,'amount','Betrag')+'</div><p class="hint">Geplant: '+chf(billPlanned(b))+'</p><div data-out="adj"></div>'+errBox(F);
-      if(tpl) h+='<div class="sec-title">Nicht eingetroffen</div><div class="list"><button class="row" data-act="dueMove" data-month="'+m.id+'" data-bill="'+b.id+'"><span class="main"><span class="t">Fälligkeit verschieben</span><span class="s">Fällig '+dueText(tpl)+'</span></span>'+ic('right','chev')+'</button></div>';
+      if(tpl) h+='<div class="sec-title">Nicht eingegangen</div><div class="list"><button class="row" data-act="dueMove" data-month="'+m.id+'" data-bill="'+b.id+'"><span class="main"><span class="t">Fälligkeit verschieben</span><span class="s">Fällig '+dueText(tpl)+'</span></span>'+ic('right','chev')+'</button></div>';
       return h;
     },
     update(){
@@ -1464,7 +1472,7 @@ function billReviewSheet(m, b){
       saveMonth(m); Sheet.pop();
     }};
 }
-/* Rechnung nicht eingetroffen: Die Fälligkeit war falsch. Sie wird in der Vorlage verschoben, nur nach vorne.
+/* Rechnung nicht eingegangen: Die Fälligkeit war falsch. Sie wird in der Vorlage verschoben, nur nach vorne.
    Die Rechnung verschwindet aus dem Monat, das Geld bleibt auf dem Rückstellungskonto. */
 function dueSheet(m, b, tpl){
   const P=+tpl.period||12, opts=[]; for(let i=1;i<P;i++){ const k=mAdd(m.key,i); opts.push([String(mParse(k).m), mLabel(k)]); }
@@ -1593,14 +1601,23 @@ function billSheet(m, bill){
 }
 /* Schritt 3: Geld überweisen. Zuerst aufs Lohnkonto holen, dann vom Lohnkonto überweisen.
    Gespeichert wird der überwiesene Betrag pro Konto. Ändert sich der Plan danach, zeigt die Zeile «!» und die Differenz. */
+/* Aufgeklappt: normal die Positionen; bei «!» nur, was sich seit dem Abhaken geändert hat, und was noch zu tun ist. */
 function transferParts(g){
-  const out=g.items.map(i=>({t:i.name, v:i.amount})).concat((g.nets||[]).map(n=>({t:n.name, v:-n.amount})));
-  if(g.state==='warn') out.push({t:g.done<0?'Schon geholt':'Schon überwiesen', v:Math.abs(g.done)});
-  return out;
+  if(g.state!=='warn') return g.items.map(i=>({t:i.name, v:i.amount})).concat((g.nets||[]).map(n=>({t:n.name, v:-n.amount})));
+  const todo={t:g.diff>0?'Noch überweisen':'Noch holen', v:Math.abs(g.diff), sum:true};
+  if(g.snap){
+    const now=transferLines(g), names=[...new Set(Object.keys(g.snap).concat(Object.keys(now)))], out=[];
+    names.forEach(n=>{ const a=r2(g.snap[n]||0), b=r2(now[n]||0); if(a===b) return;
+      out.push({t:n, s: !a ? 'Neu' : !b ? 'Entfällt' : chf(a)+' → '+chf(b), v:r2(b-a)}); });
+    if(Math.abs(out.reduce((x,o)=>x+o.v,0)-g.diff)<0.005) return out.concat([todo]);
+  }
+  /* Ältere Haken ohne Positionen: neu geplant minus schon überwiesen. */
+  return [{t:'Neu geplant', v:g.amount}, {t:g.done<0?'Schon geholt':'Schon überwiesen', v:-g.done}, todo];
 }
 function transferRow(m, g){
+  const w=g.state==='warn';
   return xRow({check:{act:'toggleSent', data:{month:m.id, acc:g.account}, state:g.state, label:g.name+' überwiesen'},
-    t:g.name, s:g.state==='warn' ? diffAction(g.diff) : '', sWarn:true, v:chf(Math.abs(g.amount)), x:'tr-'+m.id+'-'+g.account, parts:transferParts(g)});
+    t:g.name, s:w ? (g.diff>0?'überweisen':'holen') : '', sWarn:true, v:chf(Math.abs(w ? g.diff : g.amount)), x:'tr-'+m.id+'-'+g.account, parts:transferParts(g)});
 }
 function transfersSheet(m){
   return {title:'Geld überweisen', cancel:'Schliessen',
@@ -1608,7 +1625,7 @@ function transfersSheet(m){
       const list=transferRows(m), open=list.filter(g=>g.state!=='done');
       if(!list.length) return '<div class="list"><div class="empty">Keine Überweisungen</div></div>';
       /* Holen: Geld kommt aufs Lohnkonto (Plan negativ oder Differenz negativ). */
-      const isPull=g=> g.amount<0 || (g.amount===0 && g.diff<0);
+      const isPull=g=> g.state==='warn' ? g.diff<0 : g.amount<0;
       const pull=list.filter(isPull), push=list.filter(g=>!isPull(g));
       let h='';
       if(pull.length) h+='<div class="sec-title">Aufs Lohnkonto holen</div><div class="list">'+pull.map(g=>transferRow(m,g)).join('')+'</div>';
@@ -1831,9 +1848,9 @@ const ACT = {
   /* Haken setzen = der geplante Betrag ist überwiesen (bei «!»: die Differenz ist erledigt). Haken entfernen = nichts überwiesen. */
   toggleSent(el){ const m=monthById(el.dataset.month); if(!m) return; const s=m.start.sent=m.start.sent||{}, acc=el.dataset.acc;
     const g=transferRows(m).find(x=>x.account===acc); if(!g) return;
-    if(g.state==='done') delete s[acc]; else if(g.amount===0) delete s[acc]; else s[acc]=g.amount;
+    if(g.state==='done') delete s[acc]; else if(g.amount===0) delete s[acc]; else s[acc]=sentEntry(g);
     saveMonth(m); Sheet.refresh(); },
-  sentAll(el){ const m=monthById(el.dataset.id); if(!m) return; const s=m.start.sent=m.start.sent||{}; transferRows(m).forEach(g=>{ if(g.amount===0) delete s[g.account]; else s[g.account]=g.amount; }); saveMonth(m); Sheet.close(); },
+  sentAll(el){ const m=monthById(el.dataset.id); if(!m) return; const s=m.start.sent=m.start.sent||{}; transferRows(m).forEach(g=>{ if(g.amount===0) delete s[g.account]; else s[g.account]=sentEntry(g); }); saveMonth(m); Sheet.close(); },
   xToggle(el){ const k=el.dataset.x; if(XOPEN.has(k)) XOPEN.delete(k); else XOPEN.add(k); if(Sheet.top()) Sheet.refresh(); else render(); },
   toggleArrived(el){ const m=monthById(el.dataset.month); const b=m&&(m.bills||[]).find(x=>x.id===el.dataset.bill); if(!b) return; b.arrived=!b.arrived; saveMonth(m); if(Sheet.top()) Sheet.refresh(); else render(); },
   reviewAll(el){ const m=monthById(el.dataset.id); if(!m) return; (m.bills||[]).forEach(b=>{ b.arrived=true; }); saveMonth(m); Sheet.close(); },
@@ -1996,13 +2013,13 @@ function normalize(){
     if(m.status==='draft' && !m.start.transfers && m.carryNet==null) m.carryNet=true;
   });
   /* Ab 1.4: Zustände werden aus den Daten berechnet. Nicht gestartete Monate: «Später» fällt weg, ein alter Haken
-     bei «Geld überweisen» gilt als «geplanter Betrag überwiesen», «Rechnungen prüfen» erledigt = alle eingetroffen. */
+     bei «Geld überweisen» gilt als «geplanter Betrag überwiesen», «Rechnungen prüfen» erledigt = alle eingegangen. */
   Object.values(state.months).forEach(m=>{
     if(m.status!=='draft' || !p || !p.roles) return;
     (m.bills||[]).forEach(b=>{ if(b.later){ delete b.later; if(b.src==='reserve' && !b.from) b.netted=true; } if(b.src==='extra' || b.from || m.start.review) b.arrived=b.arrived!==false; });
     const sent=m.start.sent||{};
     if(Object.values(sent).some(v=>v===true || v===false)){ const need={}; transfersOf(m).forEach(g=>{ need[g.account]=g.amount; });
-      Object.keys(sent).forEach(k=>{ if(sent[k]===true && need[k]) sent[k]=need[k]; else if(typeof sent[k]!=='number') delete sent[k]; }); }
+      Object.keys(sent).forEach(k=>{ if(sent[k]===true && need[k]) sent[k]=need[k]; else if(sentAmount(sent[k])==null) delete sent[k]; }); }
     delete m.start.review; delete m.start.pay; delete m.start.transfers;
   });
 }

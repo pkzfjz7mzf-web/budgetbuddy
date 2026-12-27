@@ -38,7 +38,7 @@ wenn sie ein Budget belasten (`budget`), damit der Budgetrest stimmt.
 
 ## Monatsstart: 5 Schritte
 1. **Lohn bestätigen**
-2. **Rechnungen prüfen**: abhaken, ob eingetroffen (Today macht das schon im Vormonat). Betrag korrigieren (Abweichung → «Ausgleichen aus» Reservenkonto · Budget · Neu einplanen
+2. **Rechnungen prüfen**: abhaken, ob eingegangen (Today macht das schon im Vormonat). Betrag korrigieren (Abweichung → «Ausgleichen aus» Reservenkonto · Budget · Neu einplanen
    bzw. «Überschuss an» Reservenkonto · Neu verteilen), Fälligkeit verschieben, ausserordentliche Rechnungen erfassen.
 3. **Geld überweisen**: erst wenn 1–2 erledigt und CHF 0.00 zu verteilen ist (ist schon Geld überwiesen, bleibt der Schritt offen). Abschnitte «Aufs Lohnkonto holen», dann «Vom Lohnkonto überweisen». Gespeichert wird der Betrag pro Konto.
 4. **Rechnungen bezahlen**: alle manuellen Rechnungen abhaken, jeweils vom Konto der Position.
@@ -50,7 +50,7 @@ wenn sie ein Budget belasten (`budget`), damit der Budgetrest stimmt.
 - «Sollte drauf sein» beim Rückstellungskonto setzt eine vollständige Ansparung seit der letzten Fälligkeit voraus.
   Eine neue Rückstellung mitten im Jahr zeigt beim ersten Prüfen eine Abweichung.
 - Ein falscher Monatsanteil in der Vorlage fällt erst auf, wenn die Rechnung kommt oder die Vorlage korrigiert wird.
-- «Später» gibt es ab 1.4 nicht mehr. Nicht eingetroffen = Fälligkeit verschieben (Vorlage). Verschiebt man im Fälligkeitsmonat, ist auf dem Rückstellungskonto ein Monatsanteil mehr als erwartet (der Rhythmus beginnt einen Monat später); Schritt 5 zeigt das als Abweichung.
+- «Später» gibt es ab 1.4 nicht mehr. Nicht eingegangen = Fälligkeit verschieben (Vorlage). Verschiebt man im Fälligkeitsmonat, ist auf dem Rückstellungskonto ein Monatsanteil mehr als erwartet (der Rhythmus beginnt einen Monat später); Schritt 5 zeigt das als Abweichung.
 - Ab 1.4 bleibt alles änderbar. Was schon überwiesen ist, steht pro Konto in `start.sent` (Betrag). `transferRows()` vergleicht mit dem Plan; die Differenz (`diff`) ist zu überweisen (> 0) oder zu holen (< 0).
 - Rechnungen sind keine Flüsse. Bezahlt wird vom Konto der Position (`billAccount()`); das Geld dafür kam mit der Überweisung dorthin.
 

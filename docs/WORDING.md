@@ -33,12 +33,13 @@ Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
 | Bezahlen aus | Quelle einer ausserordentlichen Rechnung | Finanzieren über, Belasten |
 | Neu einplanen | Rechnung aus dem Lohn bezahlen und beim Planen verteilen | Budgetieren |
 | Vom <Konto> holen | Verrechnung ist grösser als die Überweisung | Rückbuchung |
-| Rechnungen prüfen | Start-Schritt 2: abhaken, ob eingetroffen; Betrag, Ausgleich, Fälligkeit; ausserordentliche Rechnungen (1.4) | Rechnungen erfassen |
-| eingetroffen · geprüft | Haken bei einer Rechnung; Zählung «x von n geprüft» (1.4) | angekommen, erhalten |
-| Fälligkeit verschieben | Rechnung nicht eingetroffen: neuer Fälligkeitsmonat in der Vorlage (1.4) | Rechnung verschieben, Später |
-| Lohn um den <Datum> erwartet | Today: erwarteter Lohneingang, keine feste Frist (1.4) | in x Tagen, fällig |
+| Rechnungen prüfen | Start-Schritt 2: abhaken, ob eingegangen; Betrag, Ausgleich, Fälligkeit; ausserordentliche Rechnungen (1.4) | Rechnungen erfassen |
+| eingegangen | Haken bei einer Rechnung; Zählung «x von n eingegangen» (1.4, 27.12.2026) | geprüft, eingetroffen, angekommen |
+| Fälligkeit verschieben | Rechnung nicht eingegangen: neuer Fälligkeitsmonat in der Vorlage (1.4) | Rechnung verschieben, Später |
+| Nächster Lohn in x Tagen · morgen · heute | Today: erwarteter Lohneingang, Nebeninfo unter «<Monat> · Läuft» (27.12.2026) | Lohn erwartet am, fällig |
 | CHF x überweisen · CHF x holen | «!»: Plan nach dem Überweisen geändert (1.4) | Differenz, nachbuchen |
-| Schon überwiesen · Schon geholt | Unterzeile beim «!» (1.4) | Ist, bereits gebucht |
+| Noch überweisen · Noch holen | Summenzeile beim «!», darüber die geänderten Positionen «alt → neu» (27.12.2026) | Differenz |
+| Neu geplant · Schon überwiesen | Nur bei alten Haken ohne Positionen | Ist, bereits gebucht |
 | Rechnungen bezahlen | Start-Schritt 4: abhaken, Geld liegt auf dem Lohnkonto | Rechnungen verbuchen |
 | Ausgleichen aus | Quelle, wenn Geld fehlt | Finanzieren, Belasten |
 | Überschuss an | Ziel, wenn zu viel da ist | Rückbuchung |
@@ -51,7 +52,7 @@ Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
 |---|---|
 | Betrag bestätigen / Anderen Betrag eingeben | Lohn, Rückstellungskonto, Reservenkonto |
 | Alle als bezahlt markieren | Rechnungen bezahlen |
-| Alle als geprüft markieren | Rechnungen prüfen |
+| Alle als eingegangen markieren | Rechnungen prüfen |
 | Alle als überwiesen markieren | Geld überweisen |
 | Verschieben | Fälligkeit (Sheet-Kopf) |
 | Abschluss starten | Today, jederzeit (1.4) |
