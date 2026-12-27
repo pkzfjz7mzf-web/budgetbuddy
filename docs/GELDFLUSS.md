@@ -36,7 +36,7 @@ wenn sie ein Budget belasten (`budget`), damit der Budgetrest stimmt.
 - **Rückstellungskonto, sollte drauf sein**: theoretisch, Σ Monatsanteil × Monate seit Fälligkeit + offene Rechnungen aus alten Datenständen (Aarons Vorgabe). Zusammensetzung: `provisionParts()`.
 - **Budgetrest** (`flexLeft`): Budget minus alle Flüsse, die dieses Budget belasten.
 
-## Monatsstart: 5 Schritte
+## Monatsstart: 6 Schritte (ab 27.12.2026; Budget verteilen ist neu Schritt 3, die folgenden rücken nach)
 1. **Lohn bestätigen**
 2. **Rechnungen prüfen**: abhaken, ob eingegangen (Today macht das schon im Vormonat). Betrag korrigieren (Abweichung → «Ausgleichen aus» Reservenkonto · Budget · Neu einplanen
    bzw. «Überschuss an» Reservenkonto · Neu verteilen), Fälligkeit verschieben, ausserordentliche Rechnungen erfassen.

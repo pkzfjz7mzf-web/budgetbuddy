@@ -40,7 +40,8 @@ Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
 | CHF x überweisen · CHF x holen | «!»: Plan nach dem Überweisen geändert (1.4) | Differenz, nachbuchen |
 | Noch überweisen · Noch holen | Summenzeile beim «!», darüber die geänderten Positionen «alt → neu» (27.12.2026) | Differenz |
 | Neu geplant · Schon überwiesen | Nur bei alten Haken ohne Positionen | Ist, bereits gebucht |
-| Rechnungen bezahlen | Start-Schritt 4: abhaken, Geld liegt auf dem Lohnkonto | Rechnungen verbuchen |
+| Rechnungen bezahlen | Start-Schritt 5: abhaken, vom Konto der Position | Rechnungen verbuchen |
+| Budget verteilen | Start-Schritt 3: Plan geht auf (CHF 0.00 zu verteilen); Untertitel «Alles verteilt · CHF x zu verteilen · CHF x zu viel verteilt» (27.12.2026) | Planen, Budget ausgleichen |
 | Ausgleichen aus | Quelle, wenn Geld fehlt | Finanzieren, Belasten |
 | Überschuss an | Ziel, wenn zu viel da ist | Rückbuchung |
 | Neu einplanen · Neu verteilen | Ausgleich über die Planung des Monats | Budgetieren |
