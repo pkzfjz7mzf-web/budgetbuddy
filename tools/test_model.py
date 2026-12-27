@@ -101,8 +101,8 @@ UI = [
    "()=>{ SENDALL(); __bb.render(); const v=Object.values(M.start.sent); return {ok: ST().transfers==='done' && v.every(x=>typeof x.amount==='number' && x.lines) && STEP('stepPay').disabled===false && STEP('stepProvision').disabled===true, info:{sent:M.start.sent, open:ST().open}}; }"),
   ('Reihenfolge: Schritt 5 frei, sobald alle Rechnungen bezahlt sind',
    "()=>{ M.bills.forEach(b=>{ if(b.pay!=='auto') b.paid=true; }); __bb.saveMonth(M); __bb.render(); const r=STEP('stepProvision').disabled===false; M.bills.forEach(b=>{ if(b.pay!=='auto') b.paid=false; }); __bb.saveMonth(M); __bb.render(); return {ok:r, info:ST().open}; }"),
-  ('Reihenfolge: Schritt 2 gesperrt bis Lohn bestätigt, Haken aus Today bleiben',
-   "()=>{ M.start.salary=false; M.bills.forEach((b,i)=>{ b.arrived=i===0; }); __bb.render(); const dis=STEP('stepReview').disabled, part=STEP('stepReview').querySelector('.step-n.part')!==null, kept=M.bills[0].arrived;\n      M.bills.forEach(b=>{ b.arrived=true; }); __bb.render(); const dis2=STEP('stepReview').disabled; M.start.salary=true; __bb.render(); const ok3=STEP('stepReview').disabled===false;\n      return {ok: dis && part && kept && dis2 && ok3, info:{dis, part, dis2, ok3}}; }"),
+  ('Reihenfolge: Schritt 2 gesperrt bis Lohn bestätigt (zeigt Nummer), Haken aus Today bleiben',
+   "()=>{ M.start.salary=false; M.bills.forEach((b,i)=>{ b.arrived=i===0; }); __bb.render(); const dis=STEP('stepReview').disabled, part=STEP('stepReview').querySelector('.step-n').textContent==='2', kept=M.bills[0].arrived && ST().review==='part';\n      M.bills.forEach(b=>{ b.arrived=true; }); __bb.render(); const dis2=STEP('stepReview').disabled; M.start.salary=true; __bb.render(); const ok3=STEP('stepReview').disabled===false;\n      return {ok: dis && part && kept && dis2 && ok3, info:{dis, part, dis2, ok3}}; }"),
   ('Abweichung beim Rückstellungskonto: erst erledigt, wenn der Ausgleich abgehakt ist',
    """()=>{ M.bills.filter(b=>b.pay!=='auto').forEach(b=>{ b.paid=true; }); const s=__bb.provisionSoll(M); M.start.provision={soll:s, ist:s-50, balanced:true, via:'reserve'}; __bb.saveMonth(M); __bb.render();
       const before=ST().provision, t1=STEP('stepProvision').textContent;
@@ -181,8 +181,8 @@ LOHNMONAT = [
       C.close=JSON.parse(keep); __bb.render(); return {ok: dis && done1 && !dis2, info:{dis, done1, dis2}}; }"""),
   ('Abschluss: Entwurf bekommt den Übertrag, danach Start frei',
    """async ()=>{ C.close.rest={essen:30, freizeit:0, kleidung:0, haushalt:0}; C.close.reserve={account:'a_reserve', soll:1, ist:1, alloc:[]}; __bb.saveMonth(C);
-      const p=__bb.ACT.closeMonth({dataset:{id:C.id}}); await new Promise(r=>setTimeout(r,50)); document.querySelector('.dialog [data-v=yes]').click(); await p;
-      const S=__bb.startState(N); return {ok: C.status==='closed' && N.carryIn===30 && !S.waitPrev && __bb.curMonth()===N, info:{carry:N.carryIn, wait:S.waitPrev}}; }"""),
+      const p=__bb.ACT.closeMonth({dataset:{id:C.id}}); await new Promise(r=>setTimeout(r,50)); const dt=document.querySelector('.dialog').textContent; document.querySelector('.dialog [data-v=yes]').click(); await p;
+      const S=__bb.startState(N); return {ok: C.status==='closed' && N.carryIn===30 && !S.waitPrev && __bb.curMonth()===N && dt.includes('Ist er schon eingegangen?'), info:{carry:N.carryIn, wait:S.waitPrev, dt}}; }"""),
 ]
 
 async def main():

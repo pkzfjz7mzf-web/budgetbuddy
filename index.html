@@ -895,6 +895,8 @@ function availHtml(v, label){
 /* Schrittkreis: Haken (erledigt), halb gefüllt (teilweise), Nummer (offen), «!» (Plan nach dem Erledigen geändert). */
 const STEP_LABEL={done:'erledigt', part:'teilweise erledigt', open:'offen', warn:'geändert'};
 function stepRow(n, st, title, sub, act, id, disabled){
+  /* Gesperrt zeigt immer die Nummer, damit die Reihenfolge erkennbar bleibt (Fortschritt bleibt gespeichert). */
+  if(disabled) st='open';
   const inner = st==='done' ? ic('check') : st==='warn' ? '!' : st==='part' ? '' : n;
   return '<button class="row" data-act="'+act+'" data-id="'+id+'"'+(disabled?' disabled':'')+' aria-label="'+n+'. '+title+', '+(disabled?'gesperrt':STEP_LABEL[st])+'"><span class="step-n '+st+'" aria-hidden="true">'+inner+'</span>'
     +'<span class="main"><span class="t">'+title+'</span><span class="s'+(st==='warn'?' warnc':'')+'">'+sub+'</span></span>'+ic('right','chev')+'</button>';
@@ -1882,7 +1884,9 @@ const ACT = {
   async closeMonth(el){
     const m=monthById(el.dataset.id); if(!m || !(m.close.rest && m.close.reserve)) return;
     const nk=mAdd(m.key,1), carry=restTotal(m);
-    const c=await ask(mName(m.key)+' abschliessen?', 'Die Zahlen werden eingefroren. Der Übertrag von '+chf(carry)+' geht in den '+mName(nk)+'.', [{v:'yes',label:'Abschliessen'},{v:'no',label:'Abbrechen',style:'plain'}]);
+    /* Lohntag nur als Erwartung: Vor dem erwarteten Lohn fragt der Dialog nach, ob er schon da ist. */
+    const pd=expectedPayday(m.key), early=daysUntil(pd)>0;
+    const c=await ask(mName(m.key)+' abschliessen?', 'Die Zahlen werden eingefroren. Der Übertrag von '+chf(carry)+' geht in den '+mName(nk)+'.'+(early?' Lohn um den '+fmtDate(pd)+' erwartet. Ist er schon eingegangen?':''), [{v:'yes',label:'Abschliessen'},{v:'no',label:'Abbrechen',style:'plain'}]);
     if(c!=='yes') return;
     m.status='closed'; m.closedAt=Date.now(); saveMonth(m);
     /* Der nächste Monat liegt seit dem Start als Entwurf bereit. Er bekommt jetzt den Übertrag und offene Rechnungen. */

@@ -3,7 +3,7 @@
 **Jede neue Session liest zuerst diese Datei und macht hier weiter.**
 
 - **Test-Artefakt (immer dasselbe):** https://claude.ai/artifact/NycPc77s6UA2ekCeaBLrH6 (slug `b1f75f68-5376-4098-bc5d-9cb40bb3a881`). Republizieren mit `publish_files` (mode `patch`), `slug` und aktuellem `base_version`.
-- **Aktuelle Testversion:** 1.4 Test 2 (27.12.2026), Artefakt-Version `1798360941-6de0`
+- **Aktuelle Testversion:** 1.4 Test 3 (27.12.2026), Artefakt-Version `1798361563-2939`
 - **Live:** 1.3 (24.12.2026) unter https://pkzfjz7mzf-web.github.io/budgetbuddy/
 - **GitHub:** `pkzfjz7mzf-web/budgetbuddy`, Arbeitsbranch `test`, live aus `main`.
 
@@ -143,5 +143,10 @@ Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohnt
 - Reihenfolge verbindlich (`startState().open`): offen, wenn alle vorherigen erledigt («!» zählt) oder selbst erledigt und Lohn bestätigt. Gesperrt ohne «Zuerst …» (Aarons Vorgabe).
 - «geprüft» → «eingegangen» (Rechnungen), «Nicht eingetroffen» → «Nicht eingegangen».
 - «!» in Geld überweisen: Zeile zeigt Betrag der Differenz; aufgeklappt geänderte Positionen (alt → neu) + «Noch überweisen». `start.sent[acc]` = `{amount, lines}`, alte Zahlen bleiben gültig (Rückfall: Neu geplant / Schon überwiesen).
-- Today (Sprachchat 24.12.): gross «<Monat> · Läuft» (Chip), klein «Nächster Lohn in x Tagen». Offen: Frage «Ist der Lohn schon da?» bei frühem Abschluss – Vorschlag steht aus.
+- Today (Sprachchat 24.12.): gross «<Monat> · Läuft» (Chip), klein «Nächster Lohn in x Tagen». Frage «Ist der Lohn schon da?»: in Test 3 umgesetzt.
 - Tests: `test_model.py` datumsunabhängig gemacht (Demo richtet sich nach heute). test_app 26/26, test_model 41/41.
+
+## 27.12.2026 – 1.4 Test 3
+- Gesperrte Schritte zeigen immer die Nummer (Aarons Vorgabe), auch mit Fortschritt.
+- Abschluss-Dialog vor dem erwarteten Lohntag: «Lohn um den TT.MM.JJJJ erwartet. Ist er schon eingegangen?» (Aaron einverstanden).
+- Offen: «Noch zu verteilen» und Schritt 3 – Vorschlag eigener Schritt «Budget verteilen» an Aaron.
