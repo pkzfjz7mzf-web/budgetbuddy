@@ -1,6 +1,6 @@
 # UX-Audit: Rahmen und Methode
 
-**Stand: Entwurf vom 27.12.2026, zum Besprechen.** Vorgehen von Aaron grundsätzlich bestätigt, der Rahmen noch nicht.
+**Stand: 27.12.2026, Rahmen von Aaron bestätigt.** Als Erstes ein Probelauf nur mit «Monat starten». Die vier Durchgänge machen getrennte Prüfer (Agenten), die weder das erste Audit noch die Befunde der anderen kennen.
 Ersetzt die Beurteilungen in `audit.html`. Von dort werden nur die Messwerte übernommen (Kontrast, Abstände, Antippflächen), und auch die erst nach erneuter Messung.
 
 ## 1. Grundsatz (Aaron, 27.12.2026)
