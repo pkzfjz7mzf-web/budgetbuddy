@@ -3,7 +3,7 @@
 **Jede neue Session liest zuerst diese Datei und macht hier weiter.**
 
 - **Test-Artefakt (immer dasselbe):** https://claude.ai/artifact/NycPc77s6UA2ekCeaBLrH6 (slug `b1f75f68-5376-4098-bc5d-9cb40bb3a881`). Republizieren mit `publish_files` (mode `patch`), `slug` und aktuellem `base_version`.
-- **Aktuelle Testversion:** 1.4 Test 4 (27.12.2026), Artefakt-Version `1798361964-fccb`
+- **Aktuelle Testversion:** 1.4 Test 5 (27.12.2026), Artefakt-Version `1798362483-0d21`
 - **Live:** 1.3 (24.12.2026) unter https://pkzfjz7mzf-web.github.io/budgetbuddy/
 - **GitHub:** `pkzfjz7mzf-web/budgetbuddy`, Arbeitsbranch `test`, live aus `main`.
 
@@ -149,8 +149,8 @@ Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohnt
 ## 27.12.2026 – 1.4 Test 3
 - Gesperrte Schritte zeigen immer die Nummer (Aarons Vorgabe), auch mit Fortschritt.
 - Abschluss-Dialog vor dem erwarteten Lohntag: «Lohn um den TT.MM.JJJJ erwartet. Ist er schon eingegangen?» (Aaron einverstanden).
-- «Noch zu verteilen»: Aaron wählt den zusätzlichen Schritt, Karte bleibt (Animation als Alternative verworfen, gesperrte Zeilen reagieren nicht).
+- «Noch zu verteilen»: Hinweis bei «Geld überweisen», kein eigener Schritt, Karte bleibt.
 
-## 27.12.2026 – 1.4 Test 4
-- Neuer Start-Schritt 3 «Budget verteilen» (`planSheet`, `planParts`, `S.plan`); folgende Schritte 4–6. Positions-Sheet kehrt nach dem Sichern zur Liste zurück, wenn es aus dem Schritt geöffnet wurde.
-- test_app 26/26, test_model 43/43.
+## 27.12.2026 – 1.4 Test 4 (verworfen) und Test 5
+- Test 4 hatte einen Schritt «Budget verteilen» mit eigenem Sheet. Aaron: Sheet doppelt die Positionen, sinnlos. Zurückgenommen (Revert).
+- Test 5: 5 Schritte wie vorher. Ist noch etwas zu verteilen, zeigt «Geld überweisen» orange «Noch CHF x zu verteilen» / «CHF x zu viel verteilt» (Aarons Vorschlag).

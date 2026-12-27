@@ -341,7 +341,6 @@ const CHANGELOG = [
   {v:'1.4', date:null, items:[
     'Haken bleiben erhalten, wenn du die Budgetvorlage während des Starts änderst. Stimmt ein Betrag danach nicht mehr, zeigt ein «!», wie viel du noch überweisen oder holen musst.',
     'Jeder Schritt zeigt seinen Zustand: erledigt, teilweise erledigt, offen oder «!» bei einer Änderung. Die Schritte gehen der Reihe nach.',
-    'Neuer Schritt «Budget verteilen»: Ist nach Lohn, Rechnungen oder Übertrag noch Geld zu verteilen, erledigst du das hier, bevor Geld überwiesen wird.',
     'Rechnungen prüfen heisst abhaken, ob die Rechnung eingegangen ist. Ist sie nicht gekommen, verschiebst du die Fälligkeit direkt.',
     '«Später» gibt es nicht mehr. Alle Rechnungen bezahlst du beim Start.',
     'Today zeigt den laufenden Monat, wann der nächste Lohn ungefähr kommt und die Rechnungen für den nächsten Start zum Abhaken. Den Abschluss kannst du jederzeit starten.',
@@ -914,10 +913,9 @@ function viewMonth(m){
     side+='<div class="sec-title">Start-Schritte</div><div class="list steps">'
       + stepRow(1, S.salary, 'Lohn bestätigen', sub[0], 'stepSalary', m.id, !S.open[0])
       + stepRow(2, S.review, 'Rechnungen prüfen', sub[1], 'stepReview', m.id, !S.open[1])
-      + stepRow(3, S.plan, 'Budget verteilen', sub[2], 'stepPlan', m.id, !S.open[2])
-      + stepRow(4, S.transfers, 'Geld überweisen', sub[3], 'stepTransfers', m.id, !S.open[3])
-      + stepRow(5, S.pay, 'Rechnungen bezahlen', sub[4], 'stepPay', m.id, !S.open[4])
-      + stepRow(6, S.provision, 'Rückstellungskonto prüfen', sub[5], 'stepProvision', m.id, !S.open[5])
+      + stepRow(3, S.transfers, 'Geld überweisen', sub[2], 'stepTransfers', m.id, !S.open[2])
+      + stepRow(4, S.pay, 'Rechnungen bezahlen', sub[3], 'stepPay', m.id, !S.open[3])
+      + stepRow(5, S.provision, 'Rückstellungskonto prüfen', sub[4], 'stepProvision', m.id, !S.open[4])
       + '</div>';
     side+='<button class="btn wide" style="margin-top:16px" data-act="startMonth" data-id="'+m.id+'"'+(S.ready?'':' disabled')+'>Monat starten</button>';
     side+=hintsHtml(m, monthNotes(m));
@@ -987,30 +985,32 @@ function startState(m){
   const waitPrev = !!(pm && pm.status!=='closed');
   const salary = st.salary ? 'done' : 'open';
   const review = countState(bills.filter(b=>b.arrived).length, bills.length);
-  const plan = avail===0 ? 'done' : 'open';
   const tr=transferRows(m), transfers = rowsState(tr);
   const pb=payBills(m), pay=countState(pb.filter(b=>b.paid).length, pb.length);
   const p=st.provision, soll=provisionSoll(m), d = p ? r2(p.ist-p.soll) : 0, fixOpen = !!(p && d && p.balanced && !p.fixSent);
   const provision = !p ? 'open' : r2(p.soll)!==soll ? 'warn' : fixOpen ? 'part' : 'done';
   /* Reihenfolge verbindlich: Ein Schritt ist offen, wenn alle vorherigen erledigt sind («!» zählt als erledigt)
      oder er selbst schon erledigt war, sobald der Lohn bestätigt ist. Gesperrt löscht nichts. */
-  const ok=x=>x==='done'||x==='warn', states=[salary, review, plan, transfers, pay, provision];
-  const open=states.map((x,i)=> !waitPrev && (states.slice(0,i).every(ok) || (i>0 && salary==='done' && ok(x))));
+  const ok=x=>x==='done'||x==='warn', states=[salary, review, transfers, pay, provision];
+  const open=states.map((x,i)=> !waitPrev && (states.slice(0,i).every(ok) && (i!==2 || avail===0) || (i>0 && salary==='done' && ok(x))));
   const ready = !waitPrev && states.every(x=>x==='done') && avail===0;
-  return {avail, waitPrev, salary, review, plan, tr, transfers, pb, pay, soll, d, fixOpen, provision, open, ready};
+  return {avail, waitPrev, salary, review, tr, transfers, pb, pay, soll, d, fixOpen, provision, open, ready};
 }
 function stepSubs(m, S){
   const st=m.start||{}, b=m.bills||[], p=st.provision;
   const s1 = chf(sums(m.items).inc)+(st.salary?' bestätigt':' erwartet');
   const s2 = !b.length ? 'Keine fällig' : b.filter(x=>x.arrived).length+' von '+b.length+' eingegangen';
-  const sp = S.avail===0 ? 'Alles verteilt' : S.avail>0 ? chf(S.avail)+' zu verteilen' : chf(-S.avail)+' zu viel verteilt';
   const warn=S.tr.filter(g=>g.state==='warn');
-  const s3 = !S.tr.length ? 'Keine Überweisungen' : warn.length===1 ? diffAction(warn[0].diff) : warn.length ? warn.length+' Überweisungen anpassen'
+  /* «Noch zu verteilen» ist kein Schritt, sondern eine Bedingung fürs Überweisen. Die Reihenfolge sieht man an den Nummern,
+     eine fehlende Verteilung nicht: Darum zeigt «Geld überweisen» dann einen Hinweis statt des normalen Untertitels. */
+  const unplanned = S.salary==='done' && S.review==='done' && S.avail!==0;
+  const s3 = unplanned ? '<span class="warnc">'+(S.avail>0 ? 'Noch '+chf(S.avail)+' zu verteilen' : chf(-S.avail)+' zu viel verteilt')+'</span>'
+    : !S.tr.length ? 'Keine Überweisungen' : warn.length===1 ? diffAction(warn[0].diff) : warn.length ? warn.length+' Überweisungen anpassen'
     : S.tr.filter(g=>g.state==='done').length+' von '+S.tr.length+' überwiesen';
   const s4 = !S.pb.length ? 'Keine fällig' : S.pb.filter(x=>x.paid).length+' von '+S.pb.length+' bezahlt';
   const s5 = !p ? chf(S.soll)+' erwartet' : S.provision==='warn' ? chf(Math.abs(S.soll-p.soll))+(S.soll>p.soll?' mehr':' weniger')+' erwartet'
     : S.fixOpen ? chf(Math.abs(S.d))+' ausgleichen' : S.d ? chf(Math.abs(S.d))+' ausgeglichen' : chf(p.ist)+' geprüft';
-  return [s1,s2,sp,s3,s4,s5];
+  return [s1,s2,s3,s4,s5];
 }
 /* Rechnungen, die du in Schritt 4 bezahlst: alle manuellen. */
 function payBills(m){ return manualBills(m); }
@@ -1345,8 +1345,7 @@ function posSheet(m, item){
       const it=m.items.find(x=>x.id===F.id);
       if(it){ it.amount=a; if(F.once) it.name=F.name; if(!F.once && tpl && !alsoTpl && r2(monthly(tpl))!==a) it.monthOnly=true; if(alsoTpl) delete it.monthOnly; (m.bills||[]).forEach(b=>{ if(b.item===it.id && b.src==='fix' && !b.paid && !b.from) b.amount=a; }); } else m.items.push({id:F.id, kind:'expense', type:'fix', pay:'bill', once:true, name:F.name, amount:a});
       if(alsoTpl && tpl){ tpl.amount=a; delete tpl.yearly; saveTemplate(); }
-      /* Aus «Budget verteilen» geöffnet: zurück zur Liste, damit du weiter verteilen kannst. */
-      saveMonth(m); if(Sheet.stack.length>1) Sheet.pop(); else Sheet.close();
+      saveMonth(m); Sheet.close();
     }};
 }
 
@@ -1497,7 +1496,7 @@ function dueSheet(m, b, tpl){
       toast(b.name+': neu fällig '+dueText(tpl));
     }};
 }
-/* Schritt 5: Rechnungen bezahlen. Das Geld liegt nach «Geld überweisen» auf dem Konto, von dem du bezahlst. */
+/* Schritt 4: Rechnungen bezahlen. Das Geld liegt nach «Geld überweisen» auf dem Konto, von dem du bezahlst. */
 function billsSheet(m){
   return {title:'Rechnungen bezahlen', cancel:'Schliessen',
     body(){
@@ -1606,26 +1605,7 @@ function billSheet(m, bill){
       saveMonth(m); Sheet.pop();
     }};
 }
-/* Schritt 3: Budget verteilen. Kein Geld bewegt sich: Der Plan muss aufgehen, bevor Geld überwiesen wird.
-   «Noch zu verteilen» entsteht aus Übertrag, Lohn anders als erwartet oder Rechnungen mit «Neu einplanen/Neu verteilen». */
-function planParts(m){
-  const t=sums(m.items), c=+m.carryIn||0, out=[{t:'Einnahmen', v:t.inc}];
-  if(c) out.push({t:'Übertrag', v:c});
-  out.push({t:'Ausgaben', v:-t.exp}, {t:'Sparen', v:-t.sav});
-  return out;
-}
-function planSheet(m){
-  return {title:'Budget verteilen', cancel:'Schliessen',
-    body(){
-      const avail=available(m.items, m.carryIn), k = avail===0 ? 'Alles verteilt' : avail<0 ? 'Zu viel verteilt' : 'Noch zu verteilen';
-      const flex=m.items.filter(i=>i.kind==='expense' && i.type==='flex'), sav=m.items.filter(i=>i.kind==='saving' && i.type!=='reserve');
-      let h=expectBlock('', k, Math.abs(avail), '', planParts(m), 'plan-'+m.id).replace('<p class="lead"></p>','');
-      if(flex.length) h+='<div class="sec-title">Budgets</div><div class="list">'+flex.map(it=>posRow(it,{edit:'planPos'})).join('')+'</div>';
-      if(sav.length) h+='<div class="sec-title">Sparen</div><div class="list">'+sav.map(it=>posRow(it,{edit:'planPos'})).join('')+'</div>';
-      return h;
-    }};
-}
-/* Schritt 4: Geld überweisen. Zuerst aufs Lohnkonto holen, dann vom Lohnkonto überweisen.
+/* Schritt 3: Geld überweisen. Zuerst aufs Lohnkonto holen, dann vom Lohnkonto überweisen.
    Gespeichert wird der überwiesene Betrag pro Konto. Ändert sich der Plan danach, zeigt die Zeile «!» und die Differenz. */
 /* Aufgeklappt: normal die Positionen; bei «!» nur, was sich seit dem Abhaken geändert hat, und was noch zu tun ist. */
 function transferParts(g){
@@ -1855,8 +1835,6 @@ const ACT = {
     if(c!=='yes') return;
     state.plan.items=state.plan.items.filter(x=>x.id!==it.id); saveTemplate(); Sheet.pop();
   },
-  stepPlan(el){ Sheet.open(planSheet(monthById(el.dataset.id))); },
-  planPos(el){ const m=Sheet.top() && monthById(state.view.id), it=m&&m.items.find(x=>x.id===el.dataset.item); if(it) Sheet.push(posSheet(m,it)); },
   editPos(el){ const m=monthById(state.view.id), it=m&&m.items.find(x=>x.id===el.dataset.item); if(it) Sheet.open(posSheet(m,it)); },
   addOnce(){ const m=monthById(state.view.id); if(m) Sheet.open(posSheet(m,null)); },
   async posDelete(el){ const m=monthById(el.dataset.month); const it=m&&m.items.find(x=>x.id===el.dataset.item); if(!it) return;
