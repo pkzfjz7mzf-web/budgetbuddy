@@ -22,7 +22,6 @@ Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
 | mehr / weniger als erwartet | Abweichung | Differenz |
 | Noch zu verteilen · Alles verteilt · Zu viel verteilt | Stand der Planung | Überschuss, Bilanz |
 | Bezahlung: Manuell / Automatisch | Wie eine Ausgabe bezahlt wird | Rechnung/Abo, «Ich zahle selbst», belastet |
-| Rechnungen bezahlen | Start-Schritt für manuelle Zahlungen | Rechnungen verbuchen |
 | Geld überweisen | Start-Schritt 3: holen aufs Lohnkonto, überweisen vom Lohnkonto (ab 24.12.2026, vorher «Geld verteilen») | Geld verteilen, Umbuchen, Transfers |
 | Aufs Lohnkonto holen · Vom Lohnkonto überweisen | Abschnitte in «Geld überweisen» | Vom <Konto> holen |
 | verteilen | Nur Planung: Noch zu verteilen, Alles verteilt, Neu verteilen | für Überweisungen |
@@ -31,8 +30,6 @@ Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
 | Konto | Frei benanntes Konto oder Unterkonto | Topf, Kasse |
 | Zielbetrag · Aktueller Stand | Felder eines Kontos | Sparziel-Saldo, Startsaldo |
 | Bezahlen aus | Quelle einer ausserordentlichen Rechnung | Finanzieren über, Belasten |
-| Neu einplanen | Rechnung aus dem Lohn bezahlen und beim Planen verteilen | Budgetieren |
-| Vom <Konto> holen | Verrechnung ist grösser als die Überweisung | Rückbuchung |
 | Rechnungen prüfen | Start-Schritt 2: abhaken, ob eingegangen; Betrag, Ausgleich, Fälligkeit; ausserordentliche Rechnungen (1.4) | Rechnungen erfassen |
 | eingegangen | Haken bei einer Rechnung; Zählung «x von n eingegangen» (1.4, 27.12.2026) | geprüft, eingetroffen, angekommen |
 | Fälligkeit verschieben | Rechnung nicht eingegangen: neuer Fälligkeitsmonat in der Vorlage (1.4) | Rechnung verschieben, Später |
@@ -43,7 +40,7 @@ Regeln: siehe Abschnitt «UX-Writing» in `CLAUDE.md`.
 | Rechnungen bezahlen | Start-Schritt 4: abhaken, Geld liegt auf dem Lohnkonto | Rechnungen verbuchen |
 | Ausgleichen aus | Quelle, wenn Geld fehlt | Finanzieren, Belasten |
 | Überschuss an | Ziel, wenn zu viel da ist | Rückbuchung |
-| Neu einplanen · Neu verteilen | Ausgleich über die Planung des Monats | Budgetieren |
+| Neu einplanen · Neu verteilen | Ausgleich über die Planung des Monats, auch bei ausserordentlichen Rechnungen | Budgetieren |
 | Teilbetrag auf anderem Konto | Teil eines Budgets auf einem zweiten Konto | Split |
 | Übertrag <Budget> | Restbetrag, der noch auf dem Konto des Budgets liegt | Carry-over |
 

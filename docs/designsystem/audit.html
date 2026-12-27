@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BudgetBuddy UX-Audit</title>
+<meta name="claude:search" content="UX-Audit und Komponenten-Inventar der Budget-App BudgetBuddy. Zeigt jede heutige Komponente als echtes Beispiel aus der App, daneben Befund und Vorschlag, dazu Farben, Schrift, Bedienung und offene Fragen. Grundlage für ein Designsystem, auch Interface Inventory oder Styleguide-Analyse genannt.">
+<style>
+{{app-css}}
+/* Nur Audit-Seite. Alle eigenen Klassen beginnen mit ds-, alles andere kommt unverändert aus der App. */
+main{padding-top:32px}
+.ds-h1{margin:0 0 12px;font:700 clamp(32px,6vw,46px)/1.05 var(--f);letter-spacing:-.025em;max-width:17ch}
+.ds-lead{margin:0 0 8px;font-size:19px;line-height:1.45;max-width:62ch}
+.ds-note{margin:0;font-size:15px;color:var(--muted);max-width:66ch}
+.ds-nav{display:flex;gap:8px;overflow-x:auto;margin:24px 0 0;padding-bottom:6px}
+.ds-nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:var(--surface);color:var(--fg);font-size:15px;font-weight:600;text-decoration:none}
+.ds-sec{padding-top:64px;scroll-margin-top:8px}
+.ds-sec > h2{margin:0 0 8px;font:700 30px/1.12 var(--f);letter-spacing:-.02em;max-width:26ch}
+.ds-sec > p{margin:0 0 12px;max-width:66ch}
+.ds-sec > h3{margin:32px 0 10px;font-size:20px}
+.ds-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:20px 24px;margin:24px 0}
+.ds-v{margin:0;min-width:0}
+.ds-v figcaption{display:flex;gap:8px;margin:0 4px 6px;font-size:14px;color:var(--muted)}
+.ds-v figcaption b{color:var(--fg);font-weight:600}
+.ds-v .sec-title{margin:0 4px}
+.ds-v > .btn{margin:0!important}
+.ds-v .toast{position:static;transform:none;display:inline-block;animation:none}
+.ds-v .dialog{margin:0 auto;animation:none}
+.ds-dim{padding:20px;border-radius:var(--r-l);background:var(--sunken)}
+.ds-v img{display:block;width:390px;max-width:100%;height:auto;border-radius:var(--r-m);background:#fff}
+.ds-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px 32px;margin:20px 0 0;padding:20px;border-radius:var(--r-l);background:var(--surface)}
+.ds-two h3{margin:0 0 6px;font-size:17px}
+.ds-two ul{margin:0;padding-left:20px}
+.ds-two li{margin:0 0 8px}
+.ds-two p{margin:0 0 8px}
+.ds-tab{width:100%;border-collapse:collapse;background:var(--surface);border-radius:var(--r-m);overflow:hidden;font-size:15px}
+.ds-tab th,.ds-tab td{padding:12px 14px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+.ds-tab th{font-weight:600}
+.ds-tab thead th{border-top:0;font-size:14px;color:var(--muted)}
+.ds-scroll{overflow-x:auto;margin:16px 0}
+.ds-top{display:grid;gap:2px;margin:24px 0 0;border-radius:var(--r-m);overflow:hidden;padding:0;list-style:none;counter-reset:n}
+.ds-top li{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:14px 16px;background:var(--surface)}
+.ds-top a{color:var(--fg);font-weight:600;text-decoration:none}
+.ds-top span{font-size:15px;color:var(--muted)}
+.ds-q{padding:20px;border-radius:var(--r-l);background:var(--surface);margin:0 0 12px}
+.ds-q h3{margin:0 0 6px;font-size:18px}
+.ds-q p{margin:0 0 6px;max-width:66ch}
+.ds-sw{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ds-c{display:inline-flex;align-items:center;gap:8px;font-size:15px}
+.ds-c i{width:36px;height:36px;border-radius:10px}
+a.ds-l{color:var(--accent)}
+@media (max-width:560px){.ds-tab.st thead{display:none}.ds-tab.st tr{display:block;padding:10px 0;border-top:1px solid var(--line)}.ds-tab.st th,.ds-tab.st td{display:block;border:0;padding:3px 14px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<header id="start">
+  <h1 class="ds-h1">19 Zeilenarten, wo eine Komponente reicht</h1>
+  <p class="ds-lead">Die App funktioniert, aber gleiche Aufgaben sehen verschieden aus und Verschiedenes sieht gleich aus. Am meisten bringt es, Zeilen, Auswahl und Farben zu ordnen.</p>
+  <p class="ds-note">Stand: 1.4 Test 7. Alle Beispiele stammen aus der laufenden App mit Demo-Daten, sie sind nur zum Anschauen. Vorschläge sind Vorschläge, entschieden ist nichts. Kommentiere direkt am Element.</p>
+  <nav class="ds-nav" aria-label="Abschnitte">
+    <a href="#wichtigstes">Wichtigstes</a><a href="#zeilen">Zeilen</a><a href="#auswahl">Auswahl</a><a href="#status">Status</a><a href="#buttons">Buttons</a><a href="#betraege">Beträge</a><a href="#sheets">Sheets</a><a href="#farben">Farben</a><a href="#schrift">Schrift</a><a href="#bedienung">Bedienung</a><a href="#fragen">Fragen</a>
+  </nav>
+</header>
+
+<section class="ds-sec" id="wichtigstes">
+  <h2>Die acht wichtigsten Befunde</h2>
+  <ol class="ds-top">
+    <li id="b1"><a href="#zeilen">1 · Zeilen: 19 Arten</a><span>Dieselbe Zeile hat auf dem iPhone 1 oder 13 Pixel Abstand zwischen Titel und Untertitel.</span></li>
+    <li id="b2"><a href="#auswahl">2 · Auswahl: 4 Muster für «eines von mehreren»</a><span>Ein Konto wählst du je nach Ort mit drei verschiedenen Komponenten.</span></li>
+    <li id="b3"><a href="#status">3 · Erledigt sieht überall gleich aus, bedeutet aber zweierlei</a><span>Der grüne Kreis mit Haken ist mal eine Anzeige, mal ein Schalter.</span></li>
+    <li id="b4"><a href="#buttons">4 · «Monat starten» macht zwei verschiedene Dinge</a><span>In Today öffnet es nur den Monat, im Monat startet es ihn.</span></li>
+    <li id="b5"><a href="#farben">5 · Grün und Orange sind überladen</a><span>Grün heisst «antippen», «läuft» und «erledigt». Orange heisst «zu tun», «Warnung» und «noch nicht gestartet».</span></li>
+    <li id="b6"><a href="#farben">6 · Sieben Texte sind zu blass</a><span>Gemessen, vor allem die Gruppentitel mit ihren Summen.</span></li>
+    <li id="b7"><a href="#bedienung">7 · Auf dem iPhone werden Namen abgeschnitten</a><span>«Erscheinungsbild» und «Rückstellungskonto» in den Settings.</span></li>
+    <li id="b8"><a href="#bedienung">8 · Gesperrt reagiert nicht überall</a><span>An drei Stellen passiert beim Antippen nichts.</span></li>
+  </ol>
+</section>
+
+<section class="ds-sec" id="zeilen">
+  <h2>Zeilen</h2>
+  <p>Zeilen sind das Herz der App. Sie sind einzeln entstanden, immer wenn etwas Neues dazukam.</p>
+  <div class="ds-grid">
+    <figure class="ds-v" id="zeile-01"><figcaption><b>1 Position</b> öffnet</figcaption><div class="list">{{demo:zeile-position}}</div></figure>
+    <figure class="ds-v" id="zeile-02"><figcaption><b>2 Monat</b> öffnet</figcaption><div class="list">{{demo:zeile-monat}}</div></figure>
+    <figure class="ds-v" id="zeile-03"><figcaption><b>3 Konto</b> öffnet</figcaption><div class="list">{{demo:zeile-konto}}</div></figure>
+    <figure class="ds-v" id="zeile-04"><figcaption><b>4 Funktion</b> öffnet, Wert grau</figcaption><div class="list">{{demo:zeile-funktion}}</div></figure>
+    <figure class="ds-v" id="zeile-05"><figcaption><b>5 Einstellung</b> Auswahl in der Zeile</figcaption><div class="list">{{demo:zeile-einstellung}}</div></figure>
+    <figure class="ds-v" id="zeile-06"><figcaption><b>6 Aktion</b> exportiert sofort, trotz Pfeil</figcaption><div class="list">{{demo:zeile-export}}</div></figure>
+    <figure class="ds-v" id="zeile-07"><figcaption><b>7 Verwalten</b> öffnet, Text grün</figcaption><div class="list">{{demo:zeile-nav}}</div></figure>
+    <figure class="ds-v" id="zeile-08"><figcaption><b>8 Hinzufügen</b> öffnet, Text grün</figcaption><div class="list">{{demo:zeile-hinzu}}</div></figure>
+    <figure class="ds-v" id="zeile-09"><figcaption><b>9 Gruppentitel</b> nur Anzeige</figcaption><div class="list">{{demo:zeile-gruppe}}</div></figure>
+    <figure class="ds-v" id="zeile-10"><figcaption><b>10 Rechenzeile</b> nur Anzeige, kleinere Schrift</figcaption><div class="list">{{demo:zeile-rechnen}}</div></figure>
+    <figure class="ds-v" id="zeile-11"><figcaption><b>11 Auswahl</b> wählt</figcaption><div class="list">{{demo:zeile-kontowahl}}{{demo:zeile-kontowahl-gesperrt}}</div></figure>
+    <figure class="ds-v" id="zeile-12"><figcaption><b>12 Betrag eingeben</b></figcaption><div class="list">{{demo:zeile-restbetrag}}</div></figure>
+    <figure class="ds-v" id="zeile-13"><figcaption><b>13 Schritt</b> öffnet</figcaption><div class="list steps">{{demo:schritt-teil}}</div></figure>
+    <figure class="ds-v" id="zeile-14"><figcaption><b>14 Abhaken und öffnen</b></figcaption><div class="list">{{demo:zeile-aufklapp-oeffnen}}</div></figure>
+    <figure class="ds-v" id="zeile-15"><figcaption><b>15 Abhaken und aufklappen</b></figcaption><div class="list">{{demo:zeile-aufklappen}}</div></figure>
+    <figure class="ds-v" id="zeile-16"><figcaption><b>16 Unterzeile</b> nur Anzeige</figcaption><div class="list">{{demo:zeile-unter}}</div></figure>
+    <figure class="ds-v" id="zeile-17"><figcaption><b>17 Notiz</b> abhaken und öffnen</figcaption><div class="list">{{demo:zeile-notiz}}</div></figure>
+    <figure class="ds-v" id="zeile-18"><figcaption><b>18 Hinweis</b> nur Anzeige</figcaption><div class="list">{{demo:zeile-hinweis}}</div></figure>
+    <figure class="ds-v" id="zeile-19"><figcaption><b>19 Ausgleich</b> ganze Zeile hakt ab</figcaption><div class="list">{{demo:zeile-ausgleich}}</div></figure>
+  </div>
+  <h3>Dieselbe Zeile auf dem iPhone</h3>
+  <div class="ds-grid">
+    <figure class="ds-v" id="iphone-position"><figcaption><b>Position</b> 13 Pixel zwischen den Texten</figcaption><img src="{{shot:abstand-position}}" alt="Position Miete auf dem iPhone, Untertitel weit unter dem Titel"></figure>
+    <figure class="ds-v" id="iphone-konto"><figcaption><b>Konto</b> 1 Pixel zwischen den Texten</figcaption><img src="{{shot:abstand-konto}}" alt="Konto Hauptkonto auf dem iPhone, Untertitel direkt unter dem Titel"></figure>
+  </div>
+  <div class="ds-two" id="zeilen-vorschlag">
+    <div><h3>Befund</h3><ul>
+      <li>Bei 14 und 15 hakt nur der Kreis ab, bei 19 die ganze Zeile. Gleicher Kreis, anderes Verhalten.</li>
+      <li>Der Pfeil steht auch dort, wo sich nichts öffnet (6).</li>
+      <li>Beträge sind mal schwarz, mal grau, mal fett (1, 2, 10).</li>
+    </ul></div>
+    <div><h3>Vorschlag: eine Zeile mit vier Plätzen</h3>
+      <p><b>Links</b> nichts, Haken, Schrittkreis oder Symbol<br><b>Mitte</b> Titel, darunter optional Untertitel<br><b>Rechts</b> Betrag, Wert, Status oder Eingabe<br><b>Ende</b> sagt, was beim Antippen passiert: Pfeil öffnet, Kreis klappt auf, Haken ist gewählt, leer tut nichts</p>
+      <p>Dazu Gruppentitel und Unterzeile als feste Varianten.</p>
+      <p><b>Schwäche:</b> Eine so freie Komponente erlaubt auch Unsinn. Darum gehört eine Liste der erlaubten Kombinationen dazu.</p></div>
+  </div>
+</section>
+
+<section class="ds-sec" id="auswahl">
+  <h2>Auswahl</h2>
+  <p>Vier Muster für dieselbe Aufgabe: eines von mehreren wählen.</p>
+  <div class="ds-grid">
+    <figure class="ds-v" id="auswahl-segment"><figcaption><b>Segment</b> Typ, Rhythmus, Erscheinungsbild</figcaption><div class="list"><div class="row">{{demo:auswahl-segment}}</div></div></figure>
+    <figure class="ds-v" id="auswahl-liste"><figcaption><b>Auswahlliste</b> Bezahlung, Funktion eines Kontos</figcaption><div class="list">{{demo:auswahl-liste}}</div></figure>
+    <figure class="ds-v" id="auswahl-chips"><figcaption><b>Chips</b> Bezahlen aus, Ausgleichen aus, Fälligkeit</figcaption><div class="list">{{demo:auswahl-chips}}</div></figure>
+    <figure class="ds-v" id="auswahl-system"><figcaption><b>System-Auswahl</b> Konto, Monat, Lohntag</figcaption><div class="list">{{demo:auswahl-konto}}</div></figure>
+  </div>
+  <div class="ds-two" id="auswahl-vorschlag">
+    <div><h3>Befund</h3><p>Es fehlt eine Regel, wann welches Muster gilt. Ein Konto wählst du bei einer Position über die System-Auswahl, bei den Funktionen über die Auswahlliste und bei einer Rechnung über Chips.</p></div>
+    <div><h3>Vorschlag: drei Muster mit klarer Regel</h3>
+      <ul><li><b>Segment:</b> 2 bis 3 kurze Werte ohne Folgen</li><li><b>Auswahlliste:</b> Konten, Budgets und alles, was Geld bewegt. Platz für einen Untertitel mit der Folge</li><li><b>System-Auswahl:</b> lange, bekannte Reihen wie Monat oder Tag</li></ul>
+      <p>Chips fallen weg. <b>Schwäche:</b> Eine Liste mit sechs Einträgen ist rund doppelt so hoch wie die Chips.</p></div>
+  </div>
+</section>
+
+<section class="ds-sec" id="status">
+  <h2>Status und Fortschritt</h2>
+  <div class="ds-grid">
+    <figure class="ds-v" id="status-schritte"><figcaption><b>Schrittkreis</b> zeigt nur an</figcaption><div class="list steps">{{demo:schritt-fertig}}{{demo:schritt-teil}}{{demo:schritt-warnung}}{{demo:schritt-gesperrt}}</div></figure>
+    <figure class="ds-v" id="status-haken"><figcaption><b>Haken</b> schaltet beim Antippen um</figcaption><div class="list">{{demo:zeile-aufklappen}}{{demo:zeile-aufklapp-oeffnen}}{{demo:zeile-warnung}}</div></figure>
+    <figure class="ds-v" id="status-chips"><figcaption><b>Status-Chip</b> Monat</figcaption><div class="ds-sw">{{demo:chip-laeuft}}{{demo:chip-offen}}</div></figure>
+    <figure class="ds-v" id="status-karte"><figcaption><b>Karte «Noch zu verteilen»</b></figcaption>{{demo:karte-offen}}<div style="height:10px"></div>{{demo:karte-verteilt}}</figure>
+  </div>
+  <div class="ds-two" id="status-vorschlag">
+    <div><h3>Befund</h3><ul>
+      <li>Erledigter Schritt und gesetzter Haken sehen fast gleich aus (28 und 26 Pixel). Antippen öffnet beim einen, beim anderen nimmt es den Haken weg.</li>
+      <li>«Nicht gestartet» ist orange wie eine Warnung. Es ist aber ein normaler Zustand.</li>
+    </ul></div>
+    <div><h3>Vorschlag</h3><ul>
+      <li>Gefüllt ist ein Kreis nur, wenn du ihn abhaken kannst. Ein erledigter Schritt zeigt den Haken ohne gefüllten Kreis.</li>
+      <li>«Nicht gestartet» wird neutral grau.</li>
+      <li>Eine Tabelle legt alle Zustände fest: offen, teilweise, erledigt, geändert, gesperrt.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="ds-sec" id="buttons">
+  <h2>Buttons</h2>
+  <div class="ds-grid">
+    <figure class="ds-v" id="button-haupt"><figcaption><b>Haupt</b></figcaption>{{demo:button-haupt}}</figure>
+    <figure class="ds-v" id="button-zweit"><figcaption><b>Zweit, grau</b> im Sheet</figcaption>{{demo:button-zweit}}</figure>
+    <figure class="ds-v" id="button-getoent"><figcaption><b>Zweit, grün getönt</b> in Today</figcaption>{{demo:karte-today}}</figure>
+    <figure class="ds-v" id="button-loeschen"><figcaption><b>Löschen</b></figcaption>{{demo:button-loeschen}}</figure>
+    <figure class="ds-v" id="button-gesperrt"><figcaption><b>Gesperrt</b></figcaption>{{demo:button-gesperrt}}</figure>
+    <figure class="ds-v" id="button-karte"><figcaption><b>Gleiches Ziel, anderer Button</b> in Abschlüsse</figcaption>{{demo:karte-monat}}</figure>
+  </div>
+  <div class="ds-two" id="buttons-vorschlag">
+    <div><h3>Befund</h3><ul>
+      <li>Zwei Aussehen für «zweite Aktion»: grau und grün getönt.</li>
+      <li>Derselbe Monat öffnet sich in Today über «Abschluss starten», in Abschlüsse über «Öffnen». Einmal getönt, einmal voll.</li>
+      <li>Unter «Monat abschliessen» steht noch der Satz «Erledige beide Schritte …». Seit Antippen den Grund zeigt, ist er überflüssig. Gleiches gilt bei der Einrichtung.</li>
+    </ul></div>
+    <div><h3>Vorschlag</h3><ul>
+      <li>Vier Buttons: Haupt, Zweit, Löschen, Text. Höchstens ein Haupt-Button pro Ansicht.</li>
+      <li>Ein Button, der nur öffnet, heisst nie «starten».</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="ds-sec" id="betraege">
+  <h2>Beträge und Felder</h2>
+  <div class="ds-grid">
+    <figure class="ds-v" id="feld-betrag"><figcaption><b>Betragsfeld im Formular</b></figcaption><div class="list">{{demo:feld-text}}{{demo:feld-betrag}}{{demo:feld-schalter}}</div></figure>
+    <figure class="ds-v" id="feld-restbetrag"><figcaption><b>Betragsfeld bei den Restbeträgen</b></figcaption><div class="list">{{demo:zeile-restbetrag}}</div></figure>
+    <figure class="ds-v" id="betrag-block"><figcaption><b>Betragsblock</b> beim Abgleich</figcaption>{{demo:block-betrag}}</figure>
+  </div>
+  <div class="ds-two" id="betraege-vorschlag">
+    <div><h3>Befund</h3><ul>
+      <li>Zwei Betragsfelder für dieselbe Eingabe, eines mit Rahmen, eines ohne.</li>
+      <li>Das Plus rechnet hier, sonst fügt es überall etwas hinzu. Unsere eigene Regel sagt «Plus nur fürs Hinzufügen».</li>
+      <li>Grosse Beträge gibt es in drei Grössen: 22, 28 und 34 Pixel.</li>
+    </ul></div>
+    <div><h3>Vorschlag</h3><ul>
+      <li>Ein Betragsfeld für alle Orte.</li>
+      <li>Eine Betragskarte mit zwei Varianten: Abgleich und Planung.</li>
+      <li>Das Rechnen bekommt ein eigenes Zeichen, zum Beispiel einen Taschenrechner.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="ds-sec" id="sheets">
+  <h2>Sheets, Dialoge, Navigation</h2>
+  <div class="ds-grid">
+    <figure class="ds-v" id="sheet-kopf"><figcaption><b>Sheet-Kopf</b></figcaption><div class="list">{{demo:sheet-kopf}}</div></figure>
+    <figure class="ds-v" id="sheet-iphone"><figcaption><b>Sheet-Kopf auf dem iPhone</b> Titel 12 Pixel neben der Mitte</figcaption><img src="{{shot:sheet-titel}}" alt="Sheet-Kopf auf dem iPhone, Titel nicht zentriert"></figure>
+    <figure class="ds-v" id="overlay-dialog"><figcaption><b>Dialog</b></figcaption><div class="ds-dim">{{demo:dialog}}</div></figure>
+    <figure class="ds-v" id="overlay-toast"><figcaption><b>Meldung</b> verschwindet nach 2,6 Sekunden</figcaption>{{demo:toast}}</figure>
+    <figure class="ds-v" id="nav-tab"><figcaption><b>Tab-Leiste</b></figcaption><div style="overflow-x:auto;padding:4px 0 14px"><div class="tabbar" style="width:max-content">{{demo:nav-tab}}</div></div></figure>
+    <figure class="ds-v" id="nav-rest"><figcaption><b>Plan-Wechsler und Zurück</b></figcaption><div class="ds-sw">{{demo:nav-plan}}{{demo:nav-zurueck}}</div></figure>
+  </div>
+  <div class="ds-two" id="sheets-vorschlag">
+    <div><h3>Befund</h3><ul>
+      <li>«Sichern» steht meist oben rechts, bei Lohn, Rückstellungs- und Reservenkonto unten als Button.</li>
+      <li>Schritt und Sheet heissen verschieden: «Lohn bestätigen» öffnet «Lohn Februar», «Restbeträge erfassen» öffnet «Restbeträge», «Rückstellungskonto prüfen» öffnet «Rückstellungskonto».</li>
+      <li>Meldungen sind auf dem iPhone sehr schmal und decken Buttons im Sheet zu.</li>
+    </ul></div>
+    <div><h3>Vorschlag</h3><ul>
+      <li>«Sichern» immer oben rechts. Unten stehen nur Aktionen, die den Schritt erledigen, wie «Betrag bestätigen».</li>
+      <li>Das Sheet heisst immer wie die Zeile, die es geöffnet hat.</li>
+      <li>Meldungen nutzen die ganze Breite und erscheinen oben.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="ds-sec" id="farben">
+  <h2>Farben</h2>
+  <p>Hell und Dunkel sind sauber angelegt. Was fehlt, ist eine Bedeutung pro Farbe.</p>
+  <div class="ds-scroll"><table class="ds-tab st">
+    <thead><tr><th>Farbe</th><th>Bedeutet heute</th><th>Vorschlag</th></tr></thead>
+    <tbody>
+      <tr id="farbe-gruen"><th><span class="ds-c"><i style="background:var(--accent)"></i><i style="background:var(--ok)"></i>zwei Grün</span></th><td>antippbar, läuft, erledigt, alles verteilt, Schalter ein, mehr als erwartet</td><td>Akzent heisst nur antippbar. Erledigt bekommt eine klar andere Farbe oder Form</td></tr>
+      <tr id="farbe-orange"><th><span class="ds-c"><i style="background:var(--warn)"></i>Orange</span></th><td>noch zu verteilen, geändert, Abweichung, nicht gestartet</td><td>Nur «hier musst du etwas tun»</td></tr>
+      <tr id="farbe-rot"><th><span class="ds-c"><i style="background:var(--bad)"></i>Rot</span></th><td>löschen, abmelden, Fehler, zu viel verteilt, weniger als erwartet</td><td>Nur Löschen und Fehler</td></tr>
+      <tr id="farbe-grau"><th><span class="ds-c"><i style="background:var(--muted)"></i><i style="background:var(--faint)"></i>zwei Grau</span></th><td>Nebentexte, Gruppentitel, Pfeile</td><td>Ein Grau für Text, ein helleres nur für Pfeile und Linien</td></tr>
+    </tbody></table></div>
+  <h3 id="kontrast">Zu blasse Texte</h3>
+  <p class="ds-note">Gemessen in Hell und Dunkel. <a class="ds-l" href="https://www.w3.org/WAI/WCAG21/Quickref/">WCAG</a> verlangt für normalen Text ein Verhältnis von mindestens 4.5 zu 1.</p>
+  <div class="ds-scroll"><table class="ds-tab">
+    <thead><tr><th>Text</th><th>Hell</th><th>Dunkel</th></tr></thead>
+    <tbody>
+      <tr><td>«Gespeichert» oben rechts</td><td class="num">2.9</td><td class="num">4.1</td></tr>
+      <tr><td>Gruppentitel und ihre Summen</td><td class="num">3.3</td><td class="num">3.4</td></tr>
+      <tr><td>«Alles verteilt»</td><td class="num">3.6</td><td>gut</td></tr>
+      <tr><td>Nummer eines offenen Schritts</td><td class="num">4.3</td><td>gut</td></tr>
+      <tr><td>Button «Löschen»</td><td class="num">4.3</td><td>gut</td></tr>
+      <tr><td>«Nicht gestartet»</td><td class="num">4.47</td><td>gut</td></tr>
+      <tr><td>«Noch zu verteilen»</td><td class="num">4.47</td><td>gut</td></tr>
+    </tbody></table></div>
+</section>
+
+<section class="ds-sec" id="schrift">
+  <h2>Schrift und Abstände</h2>
+  <p>Gemessen auf 17 Ansichten: 18 Kombinationen aus Grösse und Stärke. 14 und 15 Pixel stehen oft nebeneinander, ohne dass der Unterschied etwas bedeutet.</p>
+  <div class="ds-scroll"><table class="ds-tab">
+    <thead><tr><th>Vorschlag</th><th>Grösse</th><th>Wofür</th></tr></thead>
+    <tbody>
+      <tr><td style="font-size:28px;font-weight:700;line-height:1.1">Titel</td><td class="num">34</td><td>Seitentitel</td></tr>
+      <tr><td style="font-size:28px;font-weight:700;line-height:1.1">Zahl</td><td class="num">28</td><td>Grosse Beträge</td></tr>
+      <tr><td style="font-size:20px;font-weight:700">Abschnitt</td><td class="num">20</td><td>Abschnittstitel</td></tr>
+      <tr><td style="font-size:17px;font-weight:600">Betont</td><td class="num">17</td><td>Buttons, Sheet-Titel</td></tr>
+      <tr><td style="font-size:17px">Text</td><td class="num">17</td><td>Zeilen, Eingaben</td></tr>
+      <tr><td style="font-size:15px">Neben</td><td class="num">15</td><td>Untertitel, Summen</td></tr>
+      <tr><td style="font-size:13px">Klein</td><td class="num">13</td><td>Hinweise, Feldnamen, Gruppentitel</td></tr>
+    </tbody></table></div>
+  <p class="ds-note">Die Stufen entsprechen den iOS-Textgrössen. Für Abstände gibt es heute keine Werte im Code, nur viele einzelne Zahlen. Vorschlag: 4, 8, 12, 16, 24, 32. Die Schrift folgt heute nicht der Textgrösse, die du auf dem iPhone einstellst.</p>
+</section>
+
+<section class="ds-sec" id="bedienung">
+  <h2>Bedienung</h2>
+  <div class="ds-grid">
+    <figure class="ds-v" id="iphone-abgeschnitten"><figcaption><b>iPhone</b> «Erscheinungsbild» ist nicht lesbar</figcaption><img src="{{shot:abgeschnitten}}" alt="Zeile Erscheinungsbild auf dem iPhone, Titel abgeschnitten"></figure>
+  </div>
+  <div class="ds-two" id="bedienung-vorschlag">
+    <div><h3>Befund</h3><ul>
+      <li>Kein Grund beim Antippen: vergebenes Konto bei den Funktionen, «Weiter» ohne Konto, «Budgetplan fertigstellen» ohne Position.</li>
+      <li>In «Geld überweisen» heissen aufgeklappt zwei Zeilen gleich: «Fitness» als Einzahlung und «Fitness» als Rechnung.</li>
+      <li>Antippflächen unter 44 Pixel: Segment 34, Plus 32, Sheet-Buttons und Tabs 40. Die WCAG-Mindestgrösse von 24 ist überall erfüllt.</li>
+      <li>Abschnittstitel sind für VoiceOver keine Überschriften. Beim Öffnen eines Sheets bleibt der Fokus dahinter stehen.</li>
+    </ul></div>
+    <div><h3>Vorschlag</h3><ul>
+      <li>Jede Komponente bekommt feste Regeln für gesperrt, leer, Fehler und lange Texte.</li>
+      <li>Ein Titel wird nie abgeschnitten. Er bricht um, oder der Wert rutscht darunter.</li>
+      <li>Alles Antippbare ist mindestens 44 Pixel hoch.</li>
+      <li>Fokus und Überschriften sind Teil der Komponente, nicht jeder Ansicht.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="ds-sec" id="fragen">
+  <h2>Sechs Fragen an dich</h2>
+  <p>Kommentiere direkt bei der Frage oder antworte im Chat.</p>
+  <div class="ds-q" id="frage-1"><h3>1 · Eine Zeile für alles?</h3><p>Ich empfehle ja, mit einer Liste erlaubter Kombinationen.</p></div>
+  <div class="ds-q" id="frage-2"><h3>2 · Chips abschaffen?</h3><p>Ich empfehle ja. Konten und Budgets wählst du dann überall mit derselben Auswahlliste.</p></div>
+  <div class="ds-q" id="frage-3"><h3>3 · Wie unterscheiden wir Anzeige und Schalter?</h3><p>Ich empfehle: gefüllter Kreis nur für das, was du abhaken kannst.</p></div>
+  <div class="ds-q" id="frage-4"><h3>4 · Bleibt Tannengrün die Akzentfarbe?</h3><p>Dann braucht «erledigt» ein anderes Zeichen als Grün. Ich zeige dir im nächsten Schritt zwei bis drei Farbkonzepte zum Vergleichen.</p></div>
+  <div class="ds-q" id="frage-5"><h3>5 · Wie heisst der Button, der den Monat nur öffnet?</h3><p>Ich empfehle «Monat öffnen», in Today und in Abschlüsse gleich. «Monat starten» steht dann nur dort, wo wirklich gestartet wird.</p></div>
+  <div class="ds-q" id="frage-6"><h3>6 · Was stört dich, das hier fehlt?</h3><p>Ich sehe Code, Messwerte und Screenshots. Wie sich die App in deinem Alltag anfühlt, weisst nur du.</p></div>
+</section>
+
+</main>
+</body>
+</html>

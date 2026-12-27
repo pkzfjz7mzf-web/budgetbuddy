@@ -4,6 +4,7 @@
 
 - **Test-Artefakt (immer dasselbe):** https://claude.ai/artifact/NycPc77s6UA2ekCeaBLrH6 (slug `b1f75f68-5376-4098-bc5d-9cb40bb3a881`). Republizieren mit `publish_files` (mode `patch`), `slug` und aktuellem `base_version`.
 - **Aktuelle Testversion:** 1.4 Test 7 (27.12.2026), Artefakt-Version `1798364571-e3d1`
+- **UX-Audit (Artefakt):** https://claude.ai/artifact/LnuroopuUufvwJPFiQ2bhU, slug `a046adf6-c7fb-4838-a1df-aed1f3a394ab`, Version `1798365891-e666`. Bauen: `python3 tools/build-audit.py <ausgabe.html>`
 - **Live:** 1.3 (24.12.2026) unter https://pkzfjz7mzf-web.github.io/budgetbuddy/
 - **GitHub:** `pkzfjz7mzf-web/budgetbuddy`, Arbeitsbranch `test`, live aus `main`.
 
@@ -163,3 +164,10 @@ Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohnt
 - Antippen eines gesperrten Schritts/Buttons hebt den Grund hervor (`showBlocker`, `data-blocked`, `aria-disabled`), folgt Ketten bis zum eigentlichen Grund; Vormonat offen → Toast. Recherche: NN/g (Nielsen, inaktive Controls), WCAG 3 Entwurf «Disabled controls explained».
 - Nächstes Vorhaben (Aaron): Designsystem aufsetzen – Komponenten-Inventar auf eigener Doku-Seite (Zustände, Einsatzregeln), danach UX-Audit mit Best Practice. Vorgehen wird Aaron vorgeschlagen.
 - test_app 26/26, test_model 46/46.
+
+## 27.12.2026 – 1.4 von Aaron getestet, Designsystem Etappe 1 (Audit)
+- Aaron: 1.4 Test 7 getestet, «das ist gut». **Live-Schaltung von 1.4 noch nicht ausdrücklich freigegeben**, Frage an Aaron gestellt. Vorher Sicherung exportieren (1.4 übersetzt Datenstände beim Laden).
+- Vorgehen Designsystem in `CLAUDE.md`. App-Umbau ist die letzte Etappe.
+- Variante A (Artefakt-Typ «Design System») verworfen, weil sie eigene Kopien von Tokens und Komponenten braucht. Ziel: App und Doku-Seite laden später dieselben Dateien.
+- Audit erstellt: 19 Zeilenarten, 4 Auswahlmuster, Status, Buttons, Farben, Kontrast, Schrift, Bedienung, sechs Fragen an Aaron. Wartet auf Kommentare.
+- Nicht geprüft: VoiceOver und echte iPhone-/iPad-Darstellung (Messung in WebKit unter Linux; System-Auswahlen sehen auf iOS anders aus).
