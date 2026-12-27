@@ -171,3 +171,9 @@ Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohnt
 - Variante A (Artefakt-Typ «Design System») verworfen, weil sie eigene Kopien von Tokens und Komponenten braucht. Ziel: App und Doku-Seite laden später dieselben Dateien.
 - Audit erstellt: 19 Zeilenarten, 4 Auswahlmuster, Status, Buttons, Farben, Kontrast, Schrift, Bedienung, sechs Fragen an Aaron. Wartet auf Kommentare.
 - Nicht geprüft: VoiceOver und echte iPhone-/iPad-Darstellung (Messung in WebKit unter Linux; System-Auswahlen sehen auf iOS anders aus).
+
+## 27.12.2026 – Audit neu aufsetzen
+- Aaron: Audit zu radikal und ohne Methode. Recherchieren, wie man es professionell macht, Vorgehen vorschlagen, besprechen, dann durchführen.
+- Empfehlungen und sechs Fragen des ersten Audits zurückgezogen (inkl. «Chips fallen weg», «eine Zeile für alles»).
+- Vorgehen in sechs Schritten von Aaron grundsätzlich bestätigt. Aaron prüft nicht selbst mit, das fachliche Prüfen liegt bei Claude.
+- Rahmen als Entwurf in `docs/designsystem/methode.md`. **Wartet auf Aarons OK**, danach Probelauf nur mit «Monat starten».
