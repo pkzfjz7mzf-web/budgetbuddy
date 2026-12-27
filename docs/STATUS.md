@@ -3,7 +3,7 @@
 **Jede neue Session liest zuerst diese Datei und macht hier weiter.**
 
 - **Test-Artefakt (immer dasselbe):** https://claude.ai/artifact/NycPc77s6UA2ekCeaBLrH6 (slug `b1f75f68-5376-4098-bc5d-9cb40bb3a881`). Republizieren mit `publish_files` (mode `patch`), `slug` und aktuellem `base_version`.
-- **Aktuelle Testversion:** 1.4 Test 6 (27.12.2026), Artefakt-Version `1798363194-293a`
+- **Aktuelle Testversion:** 1.4 Test 7 (27.12.2026), Artefakt-Version `1798364571-e3d1`
 - **Live:** 1.3 (24.12.2026) unter https://pkzfjz7mzf-web.github.io/budgetbuddy/
 - **GitHub:** `pkzfjz7mzf-web/budgetbuddy`, Arbeitsbranch `test`, live aus `main`.
 
@@ -158,3 +158,8 @@ Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohnt
 ## 27.12.2026 – 1.4 Test 6
 - Oranger Hinweis «Noch CHF x zu verteilen» bei Geld überweisen zurückgenommen (Aaron: inkonsistent, neue Untertitel-Art, nicht ausgegraut). Gesperrt sieht wieder überall gleich aus.
 - Offen: Wie versteht man, dass «Noch zu verteilen» Schritt 3 sperrt? Varianten A–C (am Ursprung entscheiden, in Geld überweisen entscheiden, Übertrag automatisch) von Aaron verworfen. Nur mit bestehenden Mustern lösen.
+
+## 27.12.2026 – 1.4 Test 7
+- Antippen eines gesperrten Schritts/Buttons hebt den Grund hervor (`showBlocker`, `data-blocked`, `aria-disabled`), folgt Ketten bis zum eigentlichen Grund; Vormonat offen → Toast. Recherche: NN/g (Nielsen, inaktive Controls), WCAG 3 Entwurf «Disabled controls explained».
+- Nächstes Vorhaben (Aaron): Designsystem aufsetzen – Komponenten-Inventar auf eigener Doku-Seite (Zustände, Einsatzregeln), danach UX-Audit mit Best Practice. Vorgehen wird Aaron vorgeschlagen.
+- test_app 26/26, test_model 46/46.

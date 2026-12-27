@@ -300,7 +300,12 @@ details.how p{margin:6px 0 0}
 .switch[aria-checked="true"]{background:var(--ok)}
 .switch[aria-checked="true"]::after{transform:translateX(20px)}
 .row.nav{color:var(--accent);font-weight:500}
-.row:disabled{opacity:.5}
+.row:disabled,.row[aria-disabled="true"]{opacity:.5}
+.btn[aria-disabled="true"]{background:var(--sunken);color:var(--faint);cursor:default}
+/* Gesperrtes Element angetippt: Der Grund leuchtet kurz auf (gleiches Verhalten für alle gesperrten Schritte und Buttons). */
+.flash{animation:flash 1.4s ease}
+@keyframes flash{0%,100%{box-shadow:inset 0 0 0 0 transparent}20%,60%{box-shadow:inset 0 0 0 3px var(--accent)}}
+@media (prefers-reduced-motion: reduce){.flash{animation:none;box-shadow:inset 0 0 0 3px var(--accent)}}
 .row.opt .tick{width:22px;height:22px;color:var(--accent);stroke-width:2.5}
 .row.opt[aria-checked="true"] .t{color:var(--fg);font-weight:600}
 .row + .field::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}
@@ -341,6 +346,7 @@ const CHANGELOG = [
   {v:'1.4', date:null, items:[
     'Haken bleiben erhalten, wenn du die Budgetvorlage während des Starts änderst. Stimmt ein Betrag danach nicht mehr, zeigt ein «!», wie viel du noch überweisen oder holen musst.',
     'Jeder Schritt zeigt seinen Zustand: erledigt, teilweise erledigt, offen oder «!» bei einer Änderung. Die Schritte gehen der Reihe nach.',
+    'Tippst du auf einen gesperrten Schritt oder Button, leuchtet auf, was ihn sperrt.',
     'Rechnungen prüfen heisst abhaken, ob die Rechnung eingegangen ist. Ist sie nicht gekommen, verschiebst du die Fälligkeit direkt.',
     '«Später» gibt es nicht mehr. Alle Rechnungen bezahlst du beim Start.',
     'Today zeigt den laufenden Monat, wann der nächste Lohn ungefähr kommt und die Rechnungen für den nächsten Start zum Abhaken. Den Abschluss kannst du jederzeit starten.',
@@ -890,16 +896,39 @@ function addRow(act, kind, label){ return '<button class="row add" data-act="'+a
 function availHtml(v, label){
   const cls = v===0 ? 'zero' : v<0 ? 'neg' : '';
   const k = v===0 ? 'Alles verteilt' : v<0 ? 'Zu viel verteilt' : label||'Noch zu verteilen';
-  return '<div class="avail '+cls+'"><span class="k">'+(v===0?ic('check')+' ':'')+k+'</span><span class="big">'+chf(v)+'</span></div>';
+  return '<div class="avail '+cls+'" id="avail"><span class="k">'+(v===0?ic('check')+' ':'')+k+'</span><span class="big">'+chf(v)+'</span></div>';
 }
 /* Schrittkreis: Haken (erledigt), halb gefüllt (teilweise), Nummer (offen), «!» (Plan nach dem Erledigen geändert). */
 const STEP_LABEL={done:'erledigt', part:'teilweise erledigt', open:'offen', warn:'geändert'};
-function stepRow(n, st, title, sub, act, id, disabled){
-  /* Gesperrt zeigt immer die Nummer, damit die Reihenfolge erkennbar bleibt (Fortschritt bleibt gespeichert). */
+/* blocked: was den Schritt sperrt (Selektor des Grundes oder «toast:Text»). Gesperrt zeigt immer die Nummer,
+   damit die Reihenfolge erkennbar bleibt (Fortschritt bleibt gespeichert). Antippen zeigt den Grund (showBlocker). */
+function stepRow(n, st, title, sub, act, id, blocked){
+  const disabled=!!blocked;
   if(disabled) st='open';
   const inner = st==='done' ? ic('check') : st==='warn' ? '!' : st==='part' ? '' : n;
-  return '<button class="row" data-act="'+act+'" data-id="'+id+'"'+(disabled?' disabled':'')+' aria-label="'+n+'. '+title+', '+(disabled?'gesperrt':STEP_LABEL[st])+'"><span class="step-n '+st+'" aria-hidden="true">'+inner+'</span>'
+  return '<button class="row" id="st-'+act+'" data-act="'+act+'" data-id="'+id+'"'+(disabled?' aria-disabled="true" data-blocked="'+esc(blocked)+'"':'')+' aria-label="'+n+'. '+title+', '+(disabled?'gesperrt':STEP_LABEL[st])+'"><span class="step-n '+st+'" aria-hidden="true">'+inner+'</span>'
     +'<span class="main"><span class="t">'+title+'</span><span class="s'+(st==='warn'?' warnc':'')+'">'+sub+'</span></span>'+ic('right','chev')+'</button>';
+}
+/* Was einen Start-Schritt oder «Monat starten» sperrt: Vormonat, erster unerledigter Schritt davor, oder «Noch zu verteilen». */
+const START_ACTS=['stepSalary','stepReview','stepTransfers','stepPay','stepProvision'];
+function startBlocker(m, S, i){
+  if(S.waitPrev){ const pm=prevMonth(m); return 'toast:Zuerst '+mName(pm.key)+' abschliessen'; }
+  const states=[S.salary, S.review, S.transfers, S.pay, S.provision], ok=x=>x==='done'||x==='warn';
+  const upto = i==null ? states.length : i;
+  for(let j=0;j<upto;j++) if(i==null ? states[j]!=='done' : !ok(states[j])) return '#st-'+START_ACTS[j];
+  return S.avail!==0 ? '#avail' : '';
+}
+function blockedAttr(b){ return b ? ' aria-disabled="true" data-blocked="'+esc(b)+'"' : ''; }
+function showBlocker(spec){
+  spec=(spec||'').trim(); if(!spec) return;
+  if(spec.startsWith('toast:')) return toast(spec.slice(6));
+  let t=document.querySelector(spec); if(!t) return;
+  /* Ist der Grund selbst gesperrt, weiter bis zum eigentlichen Grund (z. B. Schritt 4 → Schritt 3 → «Noch zu verteilen»). */
+  for(let k=0; k<5 && t.getAttribute('aria-disabled')==='true' && t.dataset.blocked; k++){ const nx=t.dataset.blocked.trim(); if(nx.startsWith('toast:')) return toast(nx.slice(6)); const n2=document.querySelector(nx); if(!n2) break; t=n2; }
+  const reduce=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  t.scrollIntoView({block:'center', behavior: reduce?'auto':'smooth'});
+  t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
+  setTimeout(()=>t.classList.remove('flash'), 1500);
 }
 function viewMonth(m){
   const avail=available(m.items, m.carryIn);
@@ -911,13 +940,13 @@ function viewMonth(m){
     const S=startState(m), sub=stepSubs(m, S);
     side+=availHtml(avail);
     side+='<div class="sec-title">Start-Schritte</div><div class="list steps">'
-      + stepRow(1, S.salary, 'Lohn bestätigen', sub[0], 'stepSalary', m.id, !S.open[0])
-      + stepRow(2, S.review, 'Rechnungen prüfen', sub[1], 'stepReview', m.id, !S.open[1])
-      + stepRow(3, S.transfers, 'Geld überweisen', sub[2], 'stepTransfers', m.id, !S.open[2])
-      + stepRow(4, S.pay, 'Rechnungen bezahlen', sub[3], 'stepPay', m.id, !S.open[3])
-      + stepRow(5, S.provision, 'Rückstellungskonto prüfen', sub[4], 'stepProvision', m.id, !S.open[4])
+      + stepRow(1, S.salary, 'Lohn bestätigen', sub[0], 'stepSalary', m.id, !S.open[0] && (startBlocker(m,S,0)||' '))
+      + stepRow(2, S.review, 'Rechnungen prüfen', sub[1], 'stepReview', m.id, !S.open[1] && (startBlocker(m,S,1)||' '))
+      + stepRow(3, S.transfers, 'Geld überweisen', sub[2], 'stepTransfers', m.id, !S.open[2] && (startBlocker(m,S,2)||' '))
+      + stepRow(4, S.pay, 'Rechnungen bezahlen', sub[3], 'stepPay', m.id, !S.open[3] && (startBlocker(m,S,3)||' '))
+      + stepRow(5, S.provision, 'Rückstellungskonto prüfen', sub[4], 'stepProvision', m.id, !S.open[4] && (startBlocker(m,S,4)||' '))
       + '</div>';
-    side+='<button class="btn wide" style="margin-top:16px" data-act="startMonth" data-id="'+m.id+'"'+(S.ready?'':' disabled')+'>Monat starten</button>';
+    side+='<button class="btn wide" style="margin-top:16px" data-act="startMonth" data-id="'+m.id+'"'+(S.ready?'':blockedAttr(startBlocker(m,S,null)))+'>Monat starten</button>';
     side+=hintsHtml(m, monthNotes(m));
     main=positionsHtml(m.items, {edit:'editPos', addOnce:true, carry:m.carryIn, key:m.key});
   } else if(m.status==='active'){
@@ -925,9 +954,9 @@ function viewMonth(m){
     const ready = c.rest && c.reserve;
     side+='<div class="sec-title">Abschluss-Schritte</div><div class="list steps">'
       + stepRow(1, c.rest?'done':'open', 'Restbeträge erfassen', c.rest ? chf(restTotal(m))+' Übertrag' : flexItems(m.items).length+' Budgets', 'stepRest', m.id)
-      + stepRow(2, c.reserve?'done':'open', 'Reservenkonto prüfen', c.reserve ? reserveSummary(c.reserve) : reserveAccount() ? chf(reserveSoll(m))+' erwartet' : 'Kein Reservenkonto', 'stepReserve', m.id, !c.rest && !c.reserve)
+      + stepRow(2, c.reserve?'done':'open', 'Reservenkonto prüfen', c.reserve ? reserveSummary(c.reserve) : reserveAccount() ? chf(reserveSoll(m))+' erwartet' : 'Kein Reservenkonto', 'stepReserve', m.id, !c.rest && !c.reserve && '#st-stepRest')
       + '</div>';
-    side+='<button class="btn wide" style="margin-top:16px" data-act="closeMonth" data-id="'+m.id+'"'+(ready?'':' disabled')+'>Monat abschliessen</button>';
+    side+='<button class="btn wide" style="margin-top:16px" data-act="closeMonth" data-id="'+m.id+'"'+(ready?'':blockedAttr(!c.rest?'#st-stepRest':'#st-stepReserve'))+'>Monat abschliessen</button>';
     if(!ready) side+='<p class="hint">Erledige beide Schritte, dann kannst du '+mName(m.key)+' abschliessen.</p>';
     side+=accountsHtml(m)+hintsHtml(m, '');
     main=positionsHtml(m.items, {carry:m.carryIn, key:m.key});
@@ -1070,7 +1099,7 @@ function viewTemplate(setup){
   side+='<div class="list" style="margin-top:16px"><div class="calc"><span>Einnahmen</span><span class="v">'+chf(s.inc)+'</span></div>'
     +'<div class="calc"><span>Ausgaben</span><span class="v">'+chf(s.exp)+'</span></div><div class="calc"><span>Sparen</span><span class="v">'+chf(s.sav)+'</span></div></div>';
   if(setup){
-    side+='<button class="btn wide" style="margin-top:16px" data-act="finishSetup"'+(avail===0&&items.length?'':' disabled')+'>Budgetplan fertigstellen</button>';
+    side+='<button class="btn wide" style="margin-top:16px" data-act="finishSetup"'+(avail===0&&items.length?'':(items.length?blockedAttr('#avail'):' disabled'))+'>Budgetplan fertigstellen</button>';
     if(avail!==0) side+='<p class="hint">Fertigstellen geht, sobald alles verteilt ist.</p>';
   } else if(avail!==0) side+='<p class="hint">Die Vorlage geht nicht auf. Neue Monate starten dann mit '+chf(avail)+' zum Verteilen.</p>';
   return h+'<div class="grid2"><div>'+positionsHtml(items, {edit:'editTpl', manage:true})+'</div><div class="side">'+side+'</div></div>';
@@ -1937,6 +1966,7 @@ document.addEventListener('click', e=>{
   const el=e.target.closest('[data-act]');
   if(!el){ if(!e.target.closest('#pop')) closePop(); return; }
   if(el.disabled) return;
+  if(el.getAttribute('aria-disabled')==='true'){ e.preventDefault(); showBlocker(el.dataset.blocked); return; }
   if(el.dataset.act!=='planMenu' && !el.closest('#pop')) closePop();
   const f=ACT[el.dataset.act]; if(!f) return;
   // Der Hintergrund des Sheets (scrim) fängt jeden Klick im Sheet ab: dort Standardverhalten erlauben (Aufklappen, Label-Fokus).
