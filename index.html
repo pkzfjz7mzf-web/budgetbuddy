@@ -357,6 +357,7 @@ const CHANGELOG = [
     'Tippst du aus Versehen auf ein «!», führt ein zweiter Tipp zurück zum «!».',
     'Ein erledigter Ausgleich beim Rückstellungskonto bleibt erhalten, wenn du den Stand nochmals eingibst.',
     'Änderst du eine Fixrechnung nur für einen Monat, fragt die App nicht nochmals nach dem Mehrbetrag.',
+    'Nach dem Prüfen des Reservenkontos beim Abschluss stimmt der erwartete Stand. Vorher zählte der Sparbetrag des Monats doppelt.',
     'iPhone: «Nicht gespeichert» ist sichtbar, Meldungen verdecken keine Buttons mehr, und die Seitenleiste liegt über dem Monat.']},
   {v:'1.4', date:'2026-12-27', items:[
     'Haken bleiben erhalten, wenn du die Budgetvorlage während des Starts änderst. Stimmt ein Betrag danach nicht mehr, zeigt ein «!», wie viel du noch überweisen oder holen musst.',
@@ -610,7 +611,13 @@ function netFlow(m, acc, kinds){ return r2(flows(m).filter(f=>!kinds || kinds.in
 function provisionInflow(m){ const prov=roles().provision; return r2(flows(m).filter(f=>f.kind==='provision' && f.to===prov).reduce((a,f)=>a+f.amount,0)); }
 function provisionNet(m){ return netFlow(m, roles().provision, START_KINDS); }
 /* Erwarteter Stand des Reservenkontos am Monatsende: letzter bekannter Stand plus alle Flüsse des Monats. */
-function reserveSoll(month){ const r=roles().reserve; return r ? r2(lastReserveIst(month) + netFlow(month, r)) : 0; }
+function reserveSoll(month){ const r=roles().reserve; return r ? r2(reserveStart(month) + netFlow(month, r)) : 0; }
+/* Stand, von dem der Monat ausgeht. Die Prüfung beim Abschluss trägt den Stand auch als «Aktueller Stand» ein. Darin sind die Flüsse des Monats
+   schon enthalten, sie dürfen nicht nochmals dazukommen: Es gilt weiter der Ausgangsstand, mit dem geprüft wurde. */
+function reserveStart(month){
+  const a=reserveAccount(), c=month.close && month.close.reserve;
+  return a && c && !c.skip && c.account===a.id && c.ist!=null && r2(+a.balance)===r2(c.ist) ? r2(c.soll-netFlow(month, a.id)) : lastReserveIst(month);
+}
 /* Was von einem Budget im Monat noch übrig ist, nachdem Rechnungen daraus bezahlt wurden. */
 function flexLeft(m, it){ return r2(monthly(it) - flows(m).filter(f=>f.budget===it.id).reduce((a,f)=>a+f.amount,0)); }
 function extrasSum(m, source){ return r2(extras(m, source).reduce((a,b)=>a+(+b.amount||0),0)); }
@@ -1520,7 +1527,7 @@ function provisionParts(m){
 /* Woraus der erwartete Stand des Reservenkontos besteht: letzter Stand plus alle Flüsse des Monats. */
 function reserveParts(m){
   const r=roles().reserve; if(!r) return [];
-  const out=[{t:'Letzter Stand', v:lastReserveIst(m)}];
+  const out=[{t:'Letzter Stand', v:reserveStart(m)}];
   for(const f of flows(m)) if(f.from!==f.to && (f.to===r || f.from===r)) out.push({t:f.label, v:f.to===r ? f.amount : -f.amount});
   return out;
 }

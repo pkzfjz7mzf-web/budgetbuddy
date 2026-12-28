@@ -3,7 +3,7 @@
 **Jede neue Session liest zuerst diese Datei und macht hier weiter.**
 
 - **Test-Artefakt (immer dasselbe):** https://claude.ai/artifact/NycPc77s6UA2ekCeaBLrH6 (slug `b1f75f68-5376-4098-bc5d-9cb40bb3a881`). Republizieren mit `publish_files` (mode `patch`), `slug` und aktuellem `base_version`.
-- **Aktuelle Testversion:** 1.5 Test 1 (28.12.2026), Artefakt-Version `1798444859-8e4d`
+- **Aktuelle Testversion:** 1.5 Test 2 (28.12.2026), Artefakt-Version `1798446708-9d54`
 - **UX-Audit (Artefakt):** https://claude.ai/artifact/LnuroopuUufvwJPFiQ2bhU, slug `a046adf6-c7fb-4838-a1df-aed1f3a394ab`, Version `1798370557-f982`. Bauen: `python3 tools/audit_capture.py <aufnahme>` und `python3 tools/build-audit.py <aufnahme> <ziel>`, dann alle Dateien mit `publish_files` ablegen.
 - **Live:** 1.4 (27.12.2026, Commit `2f97060`) unter https://pkzfjz7mzf-web.github.io/budgetbuddy/
 - **GitHub:** `pkzfjz7mzf-web/budgetbuddy`, Arbeitsbranch `test`, live aus `main`.
@@ -191,7 +191,7 @@ Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohnt
 - Aaron: eins nach dem anderen, zuerst die 11 Fehler. Die übrigen Entscheide (E2–E5) kommen danach.
 - Alle 11 behoben auf `test`, keine Datenbankänderung nötig (F1 nutzt die vorhandene Spalte `updated_at`).
 - F2: Nur der Abschluss ist korrigiert, mehr braucht es nicht: Eine Überschreitung zeigt sich beim Reservenkonto (Hauptablauf in CLAUDE.md). Vorschlag «Rest bezahlen aus» zurückgezogen, Schwere 4 war zu hoch (nur beim Start erreichbar). Meine Testanleitung dazu war im laufenden Monat gar nicht durchführbar.
-- **Offener Fehler, auch live:** Nach dem Prüfen des Reservenkontos beim Abschluss zählt «Erwartete Kontostände» und ein erneutes Öffnen des Schritts das Sparen des Monats doppelt (CHF 200 zu viel), bis der Monat abgeschlossen ist. Ursache: `lastReserveIst` nimmt den eben bestätigten Stand als Ausgangspunkt.
+- **Behoben in Test 2 (in 1.4 live noch drin):** Nach dem Prüfen des Reservenkontos beim Abschluss zählt «Erwartete Kontostände» und ein erneutes Öffnen des Schritts das Sparen des Monats doppelt (CHF 200 zu viel), bis der Monat abgeschlossen ist. Ursache: `lastReserveIst` nimmt den eben bestätigten Stand als Ausgangspunkt. Neu: `reserveStart(m)`.
 - F11: Seitenleiste auf dem iPhone liegt über dem Inhalt (nicht entfernt, weil der Entwurf des nächsten Monats sonst nirgends erreichbar wäre).
 - Neue Tests: `tools/test_sync.py` (mehrere Geräte, echte Supabase-Bibliothek gegen nachgebildeten Server), `tools/test_befunde.py` (F2–F11, echte Tipps). Gegenprobe: 1.4 fällt durch.
 - Nicht prüfbar hier: echtes Supabase, iPhone-Tastatur (F8).

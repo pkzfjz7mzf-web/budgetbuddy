@@ -70,9 +70,22 @@ def f11(s):
     s.act('toggleSidebar'); s.p.reload(); s.p.wait_for_timeout(1500); ok('F11 beim nächsten Öffnen zu', not s.p.is_visible('#sidebar'))
 def f11i(s):
     s.start_draft(); s.act('toggleSidebar'); ok('F11 iPad: Seitenleiste wie bisher neben dem Inhalt', s.p.evaluate("()=>document.querySelector('#main').getBoundingClientRect().left>=279")); s.p.locator('#sidebar .sb-month').nth(1).click(); s.p.wait_for_timeout(200); ok('F11 iPad: bleibt beim Navigieren offen', s.p.is_visible('#sidebar') and not s.p.is_visible('.sb-scrim'))
+def hauptablauf(s):
+    """Abschluss nur über die Oberfläche: Essen hat nicht gereicht, CHF 80 vom Reservenkonto geholt, bei Kleidung CHF 30 übrig."""
+    s.p.evaluate("()=>{ window.X=__bb.curMonth(); }"); s.p.locator('.tabbar [data-tab=today]').click(); s.act('openMonth')
+    T = lambda q: s.p.evaluate("q=>{const e=document.querySelector(q);return e?e.innerText.replace(/\\n+/g,' '):''}", q)
+    KONTO = "#main [data-act=xToggle][data-x^=res-]"
+    vor = T(KONTO); s.act('stepRest'); s.fill('#layer input[data-f=kleidung]', '30'); s.act('sheetDone')
+    s.act('stepReserve'); soll = T('.expect .big'); s.act('rcConfirm'); ok('Reservenkonto bestätigt: erwarteter Stand bleibt '+soll, soll in vor and T(KONTO)==vor, (vor, T(KONTO)))
+    s.click(KONTO); teile = [x.replace('\u2212','-') for x in s.p.evaluate("()=>[...document.querySelectorAll('.side .xsub .v')].map(e=>e.innerText)")]; n = [float(x.replace('CHF','').replace("'",'').replace(' ','').replace('\u00a0','')) for x in teile]; ok('Aufgeklappt ergeben die Zeilen den erwarteten Stand', abs(sum(n)-float(soll.replace('CHF','').replace("'",'').strip()))<.01, (teile, soll))
+    s.act('stepReserve'); ok('Schritt nochmals geöffnet: gleicher Betrag', T('.expect .big')==soll, T('.expect .big'))
+    s.act('rcEdit'); s.fill('#layer input[data-f=ist]', '%.2f' % (float(soll.replace('CHF','').replace("'",'').strip())-80)); s.p.locator('#layer .chipbtn', has_text='Essen').click(); s.act('rcSave'); ok('CHF 80 entnommen, Essen zugeordnet', 'CHF 80.00 entnommen · Essen' in T('#st-stepReserve'), T('#st-stepReserve'))
+    s.act('stepReserve'); ok('Nochmals geöffnet: weiterhin CHF 80 weniger als erwartet', 'CHF 80.00 weniger' in T('#layer') and soll in T('#layer'), T('#layer')[:200]); s.act('sheetClose')
+    s.act('closeMonth'); s.click('.dialog [data-v=yes]'); r = s.p.evaluate("()=>{const c=X.close,n=Object.values(__bb.state.months).find(m=>m.status==='draft');return [X.status,r2(c.reserve.soll-c.reserve.ist),c.reserve.alloc[0].to,n.carryIn,r2(__bb.reserveSoll(n)-c.reserve.ist)]; function r2(x){return Math.round(x*100)/100}}")
+    ok('Abgeschlossen, CHF 30 Übertrag, nächster Monat rechnet ab dem geprüften Stand plus CHF 200 Sparen', r==['closed', 80, 'Essen', 30, 200], r)
 if __name__ == '__main__':
     out = '/home/claude/pilot-15' if pathlib.Path('/home/claude').exists() else '/tmp/pilot-15'
-    for dev, fs in (('iphone', (f2, f3, f4, f5, f6, f6b, f7, f8, f9, f11)), ('ipad', (f4, f8, f9, f11i)), ('mac', (f4, f8, f9, f10))):
+    for dev, fs in (('iphone', (hauptablauf, f2, f3, f4, f5, f6, f6b, f7, f8, f9, f11)), ('ipad', (hauptablauf, f4, f8, f9, f11i)), ('mac', (f4, f8, f9, f10))):
         for f in fs:
             with session(dev, out) as s:
                 try: f(s)
