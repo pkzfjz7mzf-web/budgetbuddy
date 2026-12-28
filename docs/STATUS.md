@@ -3,7 +3,7 @@
 **Jede neue Session liest zuerst diese Datei und macht hier weiter.**
 
 - **Test-Artefakt (immer dasselbe):** https://claude.ai/artifact/NycPc77s6UA2ekCeaBLrH6 (slug `b1f75f68-5376-4098-bc5d-9cb40bb3a881`). Republizieren mit `publish_files` (mode `patch`), `slug` und aktuellem `base_version`.
-- **Aktuelle Testversion:** 1.4 Test 7 (27.12.2026), Artefakt-Version `1798364571-e3d1`
+- **Aktuelle Testversion:** 1.5 Test 1 (27.12.2026), Artefakt-Version `1798444859-8e4d`
 - **UX-Audit (Artefakt):** https://claude.ai/artifact/LnuroopuUufvwJPFiQ2bhU, slug `a046adf6-c7fb-4838-a1df-aed1f3a394ab`, Version `1798370557-f982`. Bauen: `python3 tools/audit_capture.py <aufnahme>` und `python3 tools/build-audit.py <aufnahme> <ziel>`, dann alle Dateien mit `publish_files` ablegen.
 - **Live:** 1.4 (27.12.2026, Commit `2f97060`) unter https://pkzfjz7mzf-web.github.io/budgetbuddy/
 - **GitHub:** `pkzfjz7mzf-web/budgetbuddy`, Arbeitsbranch `test`, live aus `main`.
@@ -160,13 +160,13 @@ Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohnt
 - Oranger Hinweis «Noch CHF x zu verteilen» bei Geld überweisen zurückgenommen (Aaron: inkonsistent, neue Untertitel-Art, nicht ausgegraut). Gesperrt sieht wieder überall gleich aus.
 - Offen: Wie versteht man, dass «Noch zu verteilen» Schritt 3 sperrt? Varianten A–C (am Ursprung entscheiden, in Geld überweisen entscheiden, Übertrag automatisch) von Aaron verworfen. Nur mit bestehenden Mustern lösen.
 
-## 27.12.2026 – 1.4 Test 7
+## 27.12.2026 – 1.5 Test 1
 - Antippen eines gesperrten Schritts/Buttons hebt den Grund hervor (`showBlocker`, `data-blocked`, `aria-disabled`), folgt Ketten bis zum eigentlichen Grund; Vormonat offen → Toast. Recherche: NN/g (Nielsen, inaktive Controls), WCAG 3 Entwurf «Disabled controls explained».
 - Nächstes Vorhaben (Aaron): Designsystem aufsetzen – Komponenten-Inventar auf eigener Doku-Seite (Zustände, Einsatzregeln), danach UX-Audit mit Best Practice. Vorgehen wird Aaron vorgeschlagen.
 - test_app 26/26, test_model 46/46.
 
 ## 27.12.2026 – 1.4 von Aaron getestet, Designsystem Etappe 1 (Audit)
-- Aaron: 1.4 Test 7 getestet, «das ist gut». **1.4 am 27.12.2026 mit Aarons Freigabe live geschaltet** (test_app 26/26, test_model 46/46, Pages erfolgreich). Umstellung von 1.3-Daten simuliert: Vorlage, laufender Monat und Abschlüsse unverändert, nur der nächste Monat kommt als Entwurf dazu. Mit Aarons echten Daten nicht geprüft.
+- Aaron: 1.5 Test 1 getestet, «das ist gut». **1.4 am 27.12.2026 mit Aarons Freigabe live geschaltet** (test_app 26/26, test_model 46/46, Pages erfolgreich). Umstellung von 1.3-Daten simuliert: Vorlage, laufender Monat und Abschlüsse unverändert, nur der nächste Monat kommt als Entwurf dazu. Mit Aarons echten Daten nicht geprüft.
 - Vorgehen Designsystem in `CLAUDE.md`. App-Umbau ist die letzte Etappe.
 - Variante A (Artefakt-Typ «Design System») verworfen, weil sie eigene Kopien von Tokens und Komponenten braucht. Ziel: App und Doku-Seite laden später dieselben Dateien.
 - Audit erstellt: 19 Zeilenarten, 4 Auswahlmuster, Status, Buttons, Farben, Kontrast, Schrift, Bedienung, sechs Fragen an Aaron. Wartet auf Kommentare.
@@ -186,3 +186,13 @@ Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohnt
 - Schwer: F1 zweites Gerät mit altem Stand überschreibt den Monat; F2 Budget im Minus macht den Abschluss unmöglich. Beide in 1.4 live.
 - **Wartet auf Aaron:** Entscheide E1–E5 im Artefakt (Fehler als 1.5 beheben? Budget reicht nicht? monatliche Rechnung fehlt? nach dem Start nachsehen? welches Gerät?). An der App ist nichts geändert.
 - Danach: übrige Aufgaben gleich prüfen (Today, Position ändern, Abschluss, Einrichtung).
+
+## 28.12.2026 – Version 1.5: Fehler F1–F11
+- Aaron: eins nach dem anderen, zuerst die 11 Fehler. Die übrigen Entscheide (E2–E5) kommen danach.
+- Alle 11 behoben auf `test`, keine Datenbankänderung nötig (F1 nutzt die vorhandene Spalte `updated_at`).
+- F2: Nur der Abschluss ist korrigiert. Der deutliche Hinweis beim Wählen eines Budgets, das nicht reicht, wartet auf Entscheid E2.
+- F11: Seitenleiste auf dem iPhone liegt über dem Inhalt (nicht entfernt, weil der Entwurf des nächsten Monats sonst nirgends erreichbar wäre).
+- Neue Tests: `tools/test_sync.py` (mehrere Geräte, echte Supabase-Bibliothek gegen nachgebildeten Server), `tools/test_befunde.py` (F2–F11, echte Tipps). Gegenprobe: 1.4 fällt durch.
+- Nicht prüfbar hier: echtes Supabase, iPhone-Tastatur (F8).
+- **Wartet auf Aaron:** Test der Testversion, dann Freigabe für live.
+

@@ -135,25 +135,23 @@ window.BB_CONFIG = { supabaseUrl: 'https://demo.invalid', supabaseKey: 'demo' };
     location.reload();
   };
 
+  /* Wie Supabase mit updated_at: Ändern geht nur, wenn der Filter noch passt. Ein Stand pro Dokument in store.rev. */
   function from(t){
-    var q={_op:'select',
-      select:function(){ this._op='select'; return this; }, maybeSingle:function(){ this._single=true; return this; },
-      eq:function(c,v){ this._eq=v; return this; }, delete:function(){ this._op='delete'; return this; },
-      upsert:function(row){ this._op='upsert'; this._row=row; return this; },
+    var key=t.replace(/^bb_/,''), rev=store.rev=store.rev||{};
+    var q={_op:'select', _eq:{},
+      select:function(){ return this; }, maybeSingle:function(){ this._single=true; return this; },
+      eq:function(c,v){ this._eq[c]=v; return this; },
+      insert:function(row){ this._op='insert'; this._row=row; return this; }, update:function(row){ this._op='update'; this._row=row; return this; },
       then:function(a,b){ var self=this; return new Promise(function(r){ setTimeout(function(){ r(self._exec()); }, 60); }).then(a,b); },
       _exec:function(){
-        var key=t.replace(/^bb_/,'');
-        if(key==='plans'||key==='months'){
-          var tab=store[key];
-          if(this._op==='select') return {data:Object.keys(tab).map(function(id){ return {id:id, data:tab[id]}; }), error:null};
-          if(this._op==='upsert'){ tab[this._row.id]=this._row.data; save(); return {data:null, error:null}; }
-          if(this._op==='delete'){ delete tab[this._eq]; save(); return {data:null, error:null}; }
-        }
-        if(key==='settings'){
-          if(this._op==='select') return {data:store.settings?{data:store.settings}:null, error:null};
-          if(this._op==='upsert'){ store.settings=this._row.data; save(); return {data:null, error:null}; }
-        }
-        return {data:null, error:null};
+        var row=this._row, one=key==='settings', id=one ? 'me' : (row && row.id) || this._eq.id, k=key+':'+id, has=one ? !!store.settings : !!(store[key] && store[key][id]);
+        function at(i){ return rev[key+':'+i] || (rev[key+':'+i]='seed'); }
+        if(this._op==='select'){ if(one) return {data:store.settings?{data:store.settings, updated_at:at('me')}:null, error:null};
+          return {data:Object.keys(store[key]).map(function(i){ return {id:i, data:store[key][i], updated_at:at(i)}; }), error:null}; }
+        if(this._op==='insert' && has) return {data:null, error:{code:'23505', message:'duplicate key'}};
+        if(this._op==='update' && (!has || at(id)!==this._eq.updated_at)) return {data:[], error:null};
+        if(one) store.settings=row.data; else store[key][id]=row.data;
+        rev[k]=row.updated_at+'#'+Math.random().toString(36).slice(2,6); save(); return {data:[{updated_at:rev[k]}], error:null};
       }};
     return q;
   }

@@ -20,7 +20,7 @@ neue Flussart dazu, nicht als Sonderfall in einer Anzeige.
 | extraDirect | Quelle → ext | ausserordentliche Rechnung, direkt von der Quelle bezahlt |
 | carry | Konto des Budgets → Lohnkonto | Übertrag: Restbetrag liegt noch dort (`m.carryNet`) |
 | billFix | Quelle → Lohnkonto / Lohnkonto → Reservenkonto | Rechnung anders als geplant, Ausgleich aus Reservenkonto oder Budget bzw. Überschuss ans Reservenkonto |
-| provisionFix | Reservenkonto/Budgetkonto ↔ Rückstellungskonto | Abweichung beim Rückstellungskonto (nach dem Verteilen) |
+| provisionFix | Reservenkonto/Budgetkonto ↔ Rückstellungskonto | Abweichung beim Rückstellungskonto (nach dem Verteilen). Mehrere möglich: Abgehakte Ausgleiche früherer Prüfungen bleiben (`provision.settled`), dazu der aktuelle |
 
 «Neu einplanen» und «Neu verteilen» bei einer Rechnungsabweichung laufen über eine einmalige Position
 im Monat (`adj` = Rechnungs-ID): Mehrbetrag als Ausgabe auf dem Lohnkonto, Minderbetrag als Einnahme ohne Fluss.

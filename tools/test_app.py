@@ -61,7 +61,7 @@ with sync_playwright() as p:
     log=pg.evaluate("()=>window.__mockLog")
     tables={l['table'] for l in log if l['op']=='from'}
     ok('Nur Tabellen mit Präfix bb_ '+str(sorted(tables)), tables and all(t.startswith('bb_') for t in tables))
-    ok('Upsert mit onConflict user_id,id', any(l['op']=='upsert' and l.get('onConflict')=='user_id,id' for l in log))
+    ok('Speichern nur über den bekannten Stand (updated_at), nie blind', any(l['op']=='update' and l.get('rev') for l in log) and all(l['op'] in ('insert','update','from','createClient','signOut') for l in log))
     # Neustart: Daten kommen aus der Datenbank
     pg.reload(); pg.wait_for_timeout(800)
     ok('Nach Neustart: Today mit Monat aus der Datenbank', pg.is_visible('.today-date') and 'Monat starten' in pg.inner_text('#main'))

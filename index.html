@@ -82,7 +82,7 @@ svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-widt
 
 /* Seitenleiste (optional, Umschalter links in der Tab-Leiste) */
 .shell{display:block}
-.sidebar{display:none}
+.sidebar,.sb-scrim{display:none}
 body.sb .shell{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
 body.sb .sidebar{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow:auto;padding:16px 12px max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--surface);border-right:1px solid var(--line)}
 body.sb .tabbar{display:none}
@@ -269,7 +269,9 @@ button.row:active,a.row:active{background:var(--sunken)}
 .pop button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:var(--r-s);font-size:16px}
 .pop button:hover{background:var(--sunken)}
 .pop .muted{display:block;padding:8px 12px;font-size:13px;color:var(--faint)}
-.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;padding:12px 18px;border-radius:24px;background:var(--fg);color:var(--bg);font-size:15px;font-weight:500;box-shadow:var(--shadow);animation:rise .2s ease-out}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;padding:12px 18px;border-radius:24px;background:var(--fg);color:var(--bg);font-size:15px;font-weight:500;box-shadow:var(--shadow);animation:rise .2s ease-out;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
+/* Bei offenem Sheet oben: Unten liegen die Buttons des Sheets. Tipps gehen immer durch die Meldung hindurch. */
+.toast.up{bottom:auto;top:max(8px,env(safe-area-inset-top))}
 .scrim.still,.scrim.still .sheet{animation:none}
 /* Abgleich, Chips, Schalter, Monat/Jahr-Paar */
 .lead{margin:4px 4px 12px;color:var(--muted);font-size:15px}
@@ -321,13 +323,19 @@ details.how p{margin:6px 0 0}
 @keyframes fade{from{opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-@media (max-width:700px){.tabbar button{padding:0 12px}.top{grid-template-columns:1fr}.top-l,.top-r{display:none}.top .tabbar{justify-self:center}}
+@media (max-width:700px){.tabbar button{padding:0 12px}.top{grid-template-columns:1fr}.top-l,.top-r{display:none}.top .tabbar{justify-self:center}
+/* Der Speicherstand ist auf dem iPhone ausgeblendet, ausser etwas ist nicht gespeichert. */
+.top.err .top-r{display:flex;justify-self:center}.top.err .sync{padding:4px 12px;border-radius:14px;background:var(--surface)}
+/* Seitenleiste auf dem iPhone: liegt über dem Inhalt, statt ihn zusammenzudrücken. */
+body.sb .shell{display:block}body.sb .sidebar{position:fixed;inset:0 auto 0 0;z-index:50;width:min(300px,84vw);height:auto}
+body.sb .tabbar{display:flex}body.sb .top{grid-template-columns:1fr}
+body.sb .sb-scrim{display:block;position:fixed;inset:0;z-index:49;background:var(--scrim)}}
 </style>
 </head>
 <body>
 <div id="app">
 <div class="shell">
-  <aside class="sidebar" id="sidebar"></aside>
+  <aside class="sidebar" id="sidebar"></aside><button class="sb-scrim" data-act="closeSidebar" aria-label="Seitenleiste ausblenden"></button>
   <div>
     <header class="top" id="top">
       <div class="top-l" id="topL"></div>
@@ -341,8 +349,15 @@ details.how p{margin:6px 0 0}
 </div>
 <script>
 'use strict';
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 const CHANGELOG = [
+  {v:'1.5', date:null, items:[
+    'Mehrere Geräte: Änderungen auf iPad, iPhone und MacBook überschreiben sich nicht mehr. Kommst du zur App zurück, lädt sie den neuesten Stand.',
+    'Der Monat lässt sich auch abschliessen, wenn ein Budget im Minus ist.',
+    'Tippst du aus Versehen auf ein «!», führt ein zweiter Tipp zurück zum «!».',
+    'Ein erledigter Ausgleich beim Rückstellungskonto bleibt erhalten, wenn du den Stand nochmals eingibst.',
+    'Änderst du eine Fixrechnung nur für einen Monat, fragt die App nicht nochmals nach dem Mehrbetrag.',
+    'iPhone: «Nicht gespeichert» ist sichtbar, Meldungen verdecken keine Buttons mehr, und die Seitenleiste liegt über dem Monat.']},
   {v:'1.4', date:'2026-12-27', items:[
     'Haken bleiben erhalten, wenn du die Budgetvorlage während des Starts änderst. Stimmt ein Betrag danach nicht mehr, zeigt ein «!», wie viel du noch überweisen oder holen musst.',
     'Jeder Schritt zeigt seinen Zustand: erledigt, teilweise erledigt, offen oder «!» bei einer Änderung. Die Schritte gehen der Reihe nach.',
@@ -543,13 +558,25 @@ function flows(m){
     else push(it.account||sal, EXT, +b.amount||0, 'extraDirect', b.name, b.id, budget);
   }
   /* Ausgleich beim Rückstellungskonto (nach dem Verteilen): fehlt Geld, aus Reservenkonto oder Budget; zu viel geht ans Reservenkonto. */
-  const pf=provisionFixAmount(m), res=roles().reserve, via=(m.start && m.start.provision && m.start.provision.via) || 'reserve';
-  if(pf<0){ if(via==='reserve') push(res, prov, -pf, 'provisionFix', 'Ausgleich Rückstellungskonto', 'provision');
-            else { const it=m.items.find(x=>x.id===via); if(it) push(it.account||sal, prov, -pf, 'provisionFix', 'Ausgleich Rückstellungskonto', 'provision', it.id); } }
-  if(pf>0) push(prov, res, pf, 'provisionFix', 'Ausgleich Rückstellungskonto', 'provision');
+  for(const {amount:pf, via} of provisionFixes(m)){ const res=roles().reserve;
+    if(pf<0){ if(via==='reserve') push(res, prov, -pf, 'provisionFix', 'Ausgleich Rückstellungskonto', 'provision');
+              else { const it=m.items.find(x=>x.id===via); if(it) push(it.account||sal, prov, -pf, 'provisionFix', 'Ausgleich Rückstellungskonto', 'provision', it.id); } }
+    if(pf>0) push(prov, res, pf, 'provisionFix', 'Ausgleich Rückstellungskonto', 'provision');
+  }
   return F;
 }
-function provisionFixAmount(month){ const p=month.start && month.start.provision; if(!p || !p.balanced) return 0; const via=p.via||'reserve'; return (via==='reserve' && !reserveAccount()) ? 0 : r2(p.ist-p.soll); }
+/* Alle Ausgleiche beim Rückstellungskonto: schon erledigte aus früheren Prüfungen (settled) und der aktuelle. Betrag < 0: es fehlte Geld. */
+function provisionFixes(month){ const p=month.start && month.start.provision; if(!p) return [];
+  return (p.settled||[]).concat(p.balanced ? [{amount:r2(p.ist-p.soll), via:p.via||'reserve'}] : []).filter(f=>f.amount && (f.via!=='reserve' || reserveAccount())); }
+/* Neue Prüfung: Ein abgehakter Ausgleich ist überwiesen und bleibt. Wird derselbe Stand mit derselben Quelle nochmals gesichert, ändert sich nichts. */
+function recheck(prev, next){
+  if(!prev) return next;
+  const fix=r2(prev.ist-prev.soll);
+  if(prev.balanced && fix && r2(next.ist)===r2(prev.ist) && r2(next.soll)===r2(prev.soll) && next.via===prev.via) return prev;
+  const settled=(prev.settled||[]).concat(prev.balanced && fix && prev.fixSent && !(r2(next.ist)===r2(prev.ist) && r2(next.soll)===r2(prev.soll)) ? [{amount:fix, via:prev.via||'reserve'}] : []);
+  if(settled.length) next.settled=settled;
+  return next;
+}
 /* Rechnungsbetrag: geplant (aus der Vorlage) und tatsächlich (amount). Abweichung nur bei Rechnungen dieses Monats. */
 function billPlanned(b){ return r2(b.planned!=null ? b.planned : b.amount); }
 function billDiff(b){ return (b.from || b.src==='extra' || b.planned==null) ? 0 : r2((+b.amount||0)-b.planned); }
@@ -624,8 +651,36 @@ const AUTH_KEY='budgetbuddy.auth', UI_KEY='budgetbuddy.ui';
 const T = {plans:'bb_plans', months:'bb_months', settings:'bb_settings'};
 /* Im Gerät (nur Schlüssel mit «budgetbuddy.»): noch nicht gespeicherte Änderungen und der zuletzt geladene Stand für den Start ohne Netz. */
 const PENDING_KEY='budgetbuddy.pending', CACHE_KEY='budgetbuddy.cache', SEEN_KEY='budgetbuddy.seenVersion';
+/* Mehrere Geräte: Zu jedem Dokument merkt sich das Gerät den letzten Stand aus der Datenbank (base: rev = updated_at, doc).
+   Gespeichert wird nur, wenn dort noch dieser Stand liegt. Sonst war ein anderes Gerät schneller: Beide Stände werden zusammengeführt (merge3).
+   Verglichen wird mit dem gemeinsamen Ausgangsstand, darum bleibt jede Änderung erhalten. Haben beide dieselbe Angabe geändert, gilt die Änderung auf diesem Gerät. */
+function isObj(x){ return !!x && typeof x==='object' && !Array.isArray(x); }
+function isList(x){ return Array.isArray(x) && x.every(e=>isObj(e) && e.id!=null); }
+/* Rechnungen aus der Vorlage entstehen auf jedem Gerät mit eigener id. Gleich ist, was zur gleichen Position gehört. */
+function rowKeys(...lists){ const k=x=>x.item ? 'i:'+x.item+':'+(x.from||'') : x.id; return lists.every(l=>new Set(l.map(k)).size===l.length) ? k : x=>x.id; }
+/* Angaben, die nur zusammen einen Sinn ergeben, werden nie gemischt: Prüfung, Ausgleich, überwiesener Betrag mit seinen Positionen. */
+const WHOLE=new Set(['provision','reserve','adjust']);
+function merge3(b, m, t, key){
+  const cb=canon(b), cm=canon(m), ct=canon(t);
+  if(cm===cb || cm===ct) return t; if(ct===cb) return m;
+  if(isObj(m) && isObj(t) && !WHOLE.has(key) && !('lines' in m)){
+    const o={}, bb=isObj(b)?b:{}; for(const k of new Set([...Object.keys(t), ...Object.keys(m)])){ const v=merge3(bb[k], m[k], t[k], k); if(v!==undefined) o[k]=v; } return o; }
+  if(isList(m) && isList(t)){
+    const bl=isList(b)?b:[], k=rowKeys(bl,m,t), B=new Map(bl.map(x=>[k(x),x])), M=new Map(m.map(x=>[k(x),x])), T=new Map(t.map(x=>[k(x),x])), o=[];
+    for(const x of t){ const i=k(x); if(M.has(i)) o.push(merge3(B.get(i), M.get(i), x)); else if(!B.has(i)) o.push(x); }
+    for(const x of m){ const i=k(x); if(!T.has(i) && !B.has(i)) o.push(x); }
+    return o; }
+  return m;
+}
+/* Übernimmt einen Stand in ein bestehendes Objekt. Offene Sheets zeigen weiter auf dieselben Monate und Rechnungen. */
+function adopt(o, n){
+  if(Array.isArray(o)){ const k=isList(o)&&isList(n) ? rowKeys(o,n) : null, old=new Map(k?o.map(x=>[k(x),x]):[]); const l=n.map(x=>k&&old.has(k(x)) ? adopt(old.get(k(x)), x) : x); o.length=0; l.forEach(x=>o.push(x)); return o; }
+  Object.keys(o).forEach(k=>{ if(!(k in n)) delete o[k]; });
+  Object.keys(n).forEach(k=>{ o[k] = (isObj(o[k])&&isObj(n[k])) || (Array.isArray(o[k])&&Array.isArray(n[k])) ? adopt(o[k], n[k]) : n[k]; });
+  return o;
+}
 const DB = {
-  sb:null, uid:null, pending:new Map(), timer:null, err:null, busy:false,
+  sb:null, uid:null, pending:new Map(), base:new Map(), timer:null, err:null, busy:false, seen:0,
   configured(){ return !!(CFG.supabaseUrl && CFG.supabaseKey && window.supabase); },
   async init(){
     if(!this.configured()) return 'noconfig';
@@ -639,15 +694,23 @@ const DB = {
   async logout(){ try{ await this.flush(); await this.sb.auth.signOut({scope:'local'}); }catch(e){} lsSet(CACHE_KEY,''); lsSet(PENDING_KEY,''); },
   async pull(){
     const [p,m,s] = await Promise.all([
-      this.sb.from(T.plans).select('id,data'),
-      this.sb.from(T.months).select('id,data'),
-      this.sb.from(T.settings).select('data').maybeSingle()
+      this.sb.from(T.plans).select('id,data,updated_at'),
+      this.sb.from(T.months).select('id,data,updated_at'),
+      this.sb.from(T.settings).select('data,updated_at').maybeSingle()
     ]);
     const e=p.error||m.error||s.error; if(e) throw e;
-    return {plans:p.data||[], months:m.data||[], settings:s.data?s.data.data:null};
+    /* Als Liste mit Schlüssel, ältere Datenstände gleich übersetzt. */
+    const plans=p.data||[], plan=plans.find(x=>x.id===PLAN_ID) || plans[0];
+    const doc={plan:plan?plan.data:null, months:Object.fromEntries((m.data||[]).map(r=>[r.id, r.data])), settings:s.data ? Object.assign(clone(DEFAULT_SETTINGS), s.data.data) : null};
+    const now=[state.plan, state.months]; try{ state.plan=doc.plan; state.months=doc.months; normalize(); } finally{ [state.plan, state.months]=now; }
+    this.seen=Date.now();
+    return [].concat(plan ? [{key:'plans:'+PLAN_ID, rev:plan.id===PLAN_ID ? plan.updated_at : null, doc:doc.plan}] : [],
+      (m.data||[]).map(r=>({key:'months:'+r.id, rev:r.updated_at, doc:doc.months[r.id]})), s.data ? [{key:'settings:me', rev:s.data.updated_at, doc:doc.settings}] : []);
   },
   put(table, id, doc){
-    this.pending.set(table+':'+id, {table, id, doc:clone(doc)});
+    const k=table+':'+id;
+    if(!this.base.has(k)) this.base.set(k, {rev:null, doc:clone(doc)});
+    this.pending.set(k, {table, id, doc:clone(doc)});
     this.savePending(); this.saveCache();
     clearTimeout(this.timer); this.timer=setTimeout(()=>this.flush(), 300); renderSync();
   },
@@ -657,23 +720,60 @@ const DB = {
   },
   saveCache(){
     if(!state.ready) return;
-    lsSet(CACHE_KEY, JSON.stringify({uid:this.uid, plan:state.plan, months:state.months, settings:state.settings}));
+    lsSet(CACHE_KEY, JSON.stringify({uid:this.uid, plan:state.plan, months:state.months, settings:state.settings, base:[...this.base]}));
   },
   loadCache(){ try{ const c=JSON.parse(lsGet(CACHE_KEY)||'null'); return c && c.uid===this.uid ? c : null; }catch(e){ return null; } },
+  live(k){ const i=k.indexOf(':'), t=k.slice(0,i), id=k.slice(i+1); return t==='plans' ? state.plan : t==='months' ? state.months[id] : state.settings; },
+  /* Schreibt nur, wenn in der Datenbank noch der bekannte Stand liegt. Ergebnis: neuer Stand (updated_at) oder null, wenn ein anderes Gerät schneller war. */
+  async write(j, rev){
+    let at=new Date().toISOString(); const table=this.sb.from(T[j.table]), own=j.table==='settings' ? {} : {id:j.id};
+    let res;
+    if(rev==null) res=await table.insert(Object.assign({user_id:this.uid, data:j.doc, updated_at:at}, own)).select('updated_at');
+    else { let q=table.update({data:j.doc, updated_at:at}).eq('user_id', this.uid); if(own.id) q=q.eq('id', own.id); res=await q.eq('updated_at', rev).select('updated_at'); }
+    if(res.error){ if(rev==null && res.error.code==='23505') return null; throw res.error; }
+    return res.data && res.data.length ? res.data[0].updated_at : null;
+  },
+  /* Neuer Stand aus der Datenbank: mit dem Stand auf diesem Gerät zusammenführen. */
+  take(r){
+    const i=r.key.indexOf(':'), table=r.key.slice(0,i), id=r.key.slice(i+1), mine=this.live(r.key), b=this.base.get(r.key);
+    const doc = mine ? clone(merge3(b && b.doc, mine, r.doc)) : clone(r.doc);
+    if(mine) adopt(mine, doc); else if(table==='plans') state.plan=doc; else if(table==='months') state.months[id]=doc; else state.settings=doc;
+    this.base.set(r.key, {rev:r.rev, doc:clone(r.doc)});
+    if(canon(doc)===canon(r.doc)) this.pending.delete(r.key); else this.pending.set(r.key, {table, id, doc:clone(doc)});
+  },
   async flush(){
-    if(this.busy) return; this.busy=true;
+    if(this.busy) return; this.busy=true; let taken=false;
     try{
-      for(const [k,j] of [...this.pending]){
-        const at=new Date().toISOString(); let res;
-        if(j.table==='settings') res=await this.sb.from(T.settings).upsert({user_id:this.uid, data:j.doc, updated_at:at}, {onConflict:'user_id'});
-        else res=await this.sb.from(T[j.table]).upsert({id:j.id, user_id:this.uid, data:j.doc, updated_at:at}, {onConflict:'user_id,id'});
-        if(res.error) throw res.error;
-        if(this.pending.get(k)===j) this.pending.delete(k);
-        this.savePending();
+      for(const k of [...this.pending.keys()]){
+        for(let n=0; this.pending.has(k); n++){
+          if(n>4) throw new Error('Konflikt');
+          const j=this.pending.get(k), b=this.base.get(k)||{rev:null, doc:null}, rev=await this.write(j, b.rev);
+          if(rev){ this.base.set(k, {rev, doc:j.doc}); if(this.pending.get(k)===j) this.pending.delete(k); break; }
+          const r=(await this.pull()).find(x=>x.key===k);
+          if(r){ this.take(r); taken=true; } else this.base.set(k, {rev:null, doc:b.doc});
+        }
+        this.savePending(); this.saveCache();
       }
       this.err=null;
     }catch(e){ this.err=e; clearTimeout(this.timer); this.timer=setTimeout(()=>this.flush(), 5000); }
     finally{ this.busy=false; renderSync(); if(this.pending.size && !this.err){ clearTimeout(this.timer); this.timer=setTimeout(()=>this.flush(), 300); } }
+    if(taken) this.afterTake();
+  },
+  /* Zurück in der App: Hat ein anderes Gerät etwas geändert? */
+  async refresh(){
+    if(!this.uid || !state.ready || this.busy) return;
+    if(this.pending.size) await this.flush();
+    if(this.busy || this.pending.size || Date.now()-this.seen<2000) return;
+    this.busy=true; let taken=false;
+    try{ for(const r of await this.pull()){ const b=this.base.get(r.key); if(b && b.rev===r.rev) continue; this.take(r); taken=true; } }
+    catch(e){ /* Ohne Verbindung bleibt der Stand auf dem Gerät. Nicht gespeicherte Änderungen meldet flush. */ }
+    finally{ this.busy=false; if(this.pending.size){ clearTimeout(this.timer); this.timer=setTimeout(()=>this.flush(), 300); } }
+    if(taken) this.afterTake();
+  },
+  afterTake(){
+    this.savePending(); syncDrafts(); ensureNextDraft(); applyTheme(); this.saveCache();
+    /* Wer gerade tippt, wird nicht unterbrochen. */
+    const a=document.activeElement; if(Sheet.top() && !(a && a.closest('#layer') && /INPUT|SELECT/.test(a.tagName))) Sheet.refresh(); else render();
   }
 };
 function savePlan(){ DB.put('plans', PLAN_ID, state.plan); }
@@ -711,7 +811,7 @@ function syncDrafts(){ Object.values(state.months).forEach(m=>{ if(syncDraft(m))
 function saveMonth(m){ state.months[m.id]=m; DB.put('months', m.id, m); }
 function saveSettings(){ DB.put('settings', 'me', state.settings); }
 function renderSync(){
-  const el=$('#sync'); if(!el) return;
+  const el=$('#sync'); if(!el) return; $('#top').classList.toggle('err', !!DB.err);
   if(DB.err){ el.textContent='Nicht gespeichert, neuer Versuch …'; el.className='sync err'; }
   else if(DB.pending.size){ el.textContent='Speichert …'; el.className='sync'; }
   else { el.textContent=state.ready?'Gespeichert':''; el.className='sync'; }
@@ -720,7 +820,9 @@ function renderSync(){
 /* ---------- Zustand ---------- */
 const DEFAULT_SETTINGS = {v:1, payday:25, theme:'system', seenVersion:null};
 const state = {ready:false, plan:null, months:{}, settings:clone(DEFAULT_SETTINGS), tab:'today', view:null, ui:{sidebar:false}};
-function loadUi(){ try{ const u=JSON.parse(lsGet(UI_KEY)||'{}'); if(u.tab) state.tab=u.tab; state.ui.sidebar=!!u.sidebar; }catch(e){} }
+/* Breite des iPhones, gleiche Grenze wie im CSS. */
+function isPhone(){ return matchMedia('(max-width:700px)').matches; }
+function loadUi(){ try{ const u=JSON.parse(lsGet(UI_KEY)||'{}'); if(u.tab) state.tab=u.tab; state.ui.sidebar=!!u.sidebar && !isPhone(); }catch(e){} }
 function saveUi(){ lsSet(UI_KEY, JSON.stringify({tab:state.tab, sidebar:state.ui.sidebar})); }
 function applyTheme(){ const t=state.settings.theme; if(t==='light'||t==='dark') document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme; }
 
@@ -997,7 +1099,7 @@ function transferRows(m){
 /* Gespeichert pro Konto: {amount, lines} (Positionen beim Abhaken). Ältere Stände: nur der Betrag. */
 function sentAmount(v){ return typeof v==='number' ? v : v && typeof v.amount==='number' ? v.amount : null; }
 function transferLines(g){ const o={}; g.items.forEach(i=>{ o[i.name]=r2((o[i.name]||0)+i.amount); }); (g.nets||[]).forEach(n=>{ o[n.name]=r2((o[n.name]||0)-n.amount); }); return o; }
-function sentEntry(g){ return {amount:g.amount, lines:transferLines(g)}; }
+function sentEntry(g){ const e={amount:g.amount, lines:transferLines(g)}; if(g.state==='warn') e.prev={amount:g.done, lines:g.snap||null}; return e; }
 function diffAction(d){ return chf(Math.abs(d))+' '+(d>0?'überweisen':'holen'); }
 function billAccount(m, b){
   const sal=roles().salary;
@@ -1163,8 +1265,8 @@ function viewLogin(msg){
 /* ---------- Sheets, Dialoge, Meldungen ---------- */
 const Sheet = {
   stack:[],
-  open(v){ const first=!this.stack.length; this.stack=[v]; this.draw(first); },
-  push(v){ this.stack.push(v); this.draw(false); },
+  open(v){ const first=!this.stack.length; this.stack=[v]; hideToast(); this.draw(first); },
+  push(v){ this.stack.push(v); hideToast(); this.draw(false); },
   pop(){ this.stack.pop(); if(!this.stack.length) return this.close(); this.draw(false); },
   close(){ this.stack=[]; $('#layer').innerHTML=''; render(); },
   top(){ return this.stack[this.stack.length-1] || null; },
@@ -1192,7 +1294,8 @@ function ask(title, text, buttons){
   });
 }
 let toastTimer=null;
-function toast(msg){ let t=$('#toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.className='toast'; t.setAttribute('role','status'); document.body.appendChild(t); } t.textContent=msg; t.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ t.hidden=true; }, 2600); }
+function toast(msg){ let t=$('#toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.className='toast'; t.setAttribute('role','status'); document.body.appendChild(t); } t.textContent=msg; t.classList.toggle('up', !!Sheet.top()); t.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(hideToast, 2600); }
+function hideToast(){ const t=$('#toast'); if(t) t.hidden=true; }
 function out(key, html){ const el=$('#layer [data-out="'+key+'"]'); if(el) el.innerHTML=html; }
 function closePop(){ const p=$('#pop'); if(p) p.remove(); }
 
@@ -1239,6 +1342,8 @@ function fPay(F){
     '<button type="button" class="row opt" role="radio" aria-checked="'+(F.pay===v)+'" data-act="fset" data-f="pay" data-v="'+v+'"><span class="main"><span class="t">'+PAY_LABEL[v]+'</span><span class="s">'+PAY_HINT[v]+'</span></span>'+(F.pay===v?ic('check','tick'):'')+'</button>').join('')+'</div>';
 }
 function amtVal(F,key){ const raw=F.raw[key]; return raw!=null ? parseAmt(raw) : (F[key]==null||F[key]===''?null:+F[key]); }
+/* Wechselt eine Abweichung von «mehr» zu «weniger» (oder umgekehrt), ist es eine andere Frage: Die bisherige Wahl gilt nicht mehr. */
+function viaSign(F, d){ const s=Math.sign(d); if(!s) return; if(F.sign && F.sign!==s) F.via=null; F.sign=s; }
 function errBox(F){ return F.err ? '<p class="err-text">'+esc(F.err)+'</p>' : ''; }
 
 /* ---------- Vorlage: Liste verwalten und Position erfassen ---------- */
@@ -1368,7 +1473,7 @@ function posSheet(m, item){
         if(!c || c==='cancel') return; alsoTpl = c==='tpl';
       }
       const it=m.items.find(x=>x.id===F.id);
-      if(it){ it.amount=a; if(F.once) it.name=F.name; if(!F.once && tpl && !alsoTpl && r2(monthly(tpl))!==a) it.monthOnly=true; if(alsoTpl) delete it.monthOnly; (m.bills||[]).forEach(b=>{ if(b.item===it.id && b.src==='fix' && !b.paid && !b.from) b.amount=a; }); } else m.items.push({id:F.id, kind:'expense', type:'fix', pay:'bill', once:true, name:F.name, amount:a});
+      if(it){ it.amount=a; if(F.once) it.name=F.name; if(!F.once && tpl && !alsoTpl && r2(monthly(tpl))!==a) it.monthOnly=true; if(alsoTpl) delete it.monthOnly; (m.bills||[]).filter(b=>b.item===it.id && b.src==='fix' && !b.paid && !b.from).forEach(b=>{ b.planned=b.amount=a; delete b.adjust; m.items=m.items.filter(x=>x.adj!==b.id); }); } else m.items.push({id:F.id, kind:'expense', type:'fix', pay:'bill', once:true, name:F.name, amount:a});
       if(alsoTpl && tpl){ tpl.amount=a; delete tpl.yearly; saveTemplate(); }
       saveMonth(m); Sheet.close();
     }};
@@ -1464,7 +1569,7 @@ function reviewSheet(m){
 function billReviewSheet(m, b){
   const locked = !!b.from, auto=isAuto(b), r=reserveAccount();
   const tpl = b.src==='reserve' && state.plan.items.find(x=>x.id===b.item && isReserveItem(x) && (+x.period||12)>1);
-  const F={raw:{}, amount:b.amount, via:(b.adjust&&b.adjust.via)||null};
+  const F={raw:{}, amount:b.amount, via:(b.adjust&&b.adjust.via)||null, sign:Math.sign(billDiff(b))};
   const diff=()=>{ const a=amtVal(F,'amount'); return (a===null||Number.isNaN(a)) ? 0 : r2(a-billPlanned(b)); };
   const opts=d=> d>0 ? [].concat(r?[['reserve',r.name]]:[], flexItems(m.items).map(it=>[it.id,it.name]), [['plan','Neu einplanen']]) : [].concat(r?[['reserve',r.name]]:[], [['plan','Neu verteilen']]);
   const viaHint=d=>{
@@ -1485,7 +1590,7 @@ function billReviewSheet(m, b){
     update(){
       const d = diff();
       if(!d){ out('adj',''); return; }
-      const o=opts(d);
+      viaSign(F, d); const o=opts(d);
       out('adj', '<div class="sec-title">'+(d>0?'Ausgleichen aus':'Überschuss an')+'<small>'+chf(Math.abs(d))+'</small></div><div class="list"><div class="chips" role="radiogroup">'
         +o.map(([v,l])=>'<button type="button" class="chipbtn" role="radio" aria-checked="'+(F.via===v)+'" data-act="fset" data-f="via" data-v="'+esc(v)+'">'+esc(l)+'</button>').join('')+'</div></div>'
         +'<p class="hint">'+viaHint(d)+'</p>');
@@ -1545,7 +1650,7 @@ function provisionSheet(m){
   const isFix=pv=> !!(pv && r2(pv.ist-pv.soll) && pv.balanced);
   /* Hat sich der erwartete Stand seit der Prüfung geändert, prüfst du neu. */
   const stale = !!(prev && r2(prev.soll)!==soll);
-  const F={raw:{}, mode: stale ? 'confirm' : isFix(prev) ? 'fix' : prev && r2(prev.ist-prev.soll)!==0 ? 'edit' : 'confirm', ist: stale ? null : prev?prev.ist:null, via: !stale && prev&&prev.via||null};
+  const F={raw:{}, mode: stale ? 'confirm' : isFix(prev) ? 'fix' : prev && r2(prev.ist-prev.soll)!==0 ? 'edit' : 'confirm', ist: stale ? null : prev?prev.ist:null, via: !stale && prev&&prev.via||null, sign: !stale && prev ? Math.sign(r2(prev.ist-prev.soll)) : 0};
   return {title:'Rückstellungskonto', F, get cancel(){ return F.mode==='fix' ? 'Schliessen' : 'Abbrechen'; },
     body(){
       /* Abweichung gewählt: die Ausgleichszahlung abhaken. Erst dann ist der Schritt erledigt. */
@@ -1568,20 +1673,20 @@ function provisionSheet(m){
       const v=amtVal(F,'ist'), btn=$('#layer [data-out-btn]');
       if(v===null||Number.isNaN(v)){ out('res',''); out('fix',''); if(btn) btn.textContent='Sichern'; return; }
       const d=r2(v-soll), o=provisionFixOpts(m,d);
-      if(d>0 && o.length===1) F.via=o[0][0];
+      viaSign(F, d); if(d>0 && o.length===1) F.via=o[0][0];
       out('res', diffText(d,'mehr als erwartet.','weniger als erwartet.',true)+(d!==0?'<span class="hint" style="display:block;margin:4px 0 0;font-weight:400">Prüf zuerst, ob eine Rechnung oder Einzahlung fehlt.</span>':''));
       out('fix', d && o.length ? '<div class="sec-title">'+(d<0?'Ausgleichen aus':'Überschuss an')+'<small>'+chf(Math.abs(d))+'</small></div><div class="list"><div class="chips" role="radiogroup">'
         +o.map(([k,l])=>'<button type="button" class="chipbtn" role="radio" aria-checked="'+(F.via===k)+'" data-act="fset" data-f="via" data-v="'+esc(k)+'">'+esc(l)+'</button>').join('')+'</div></div>'
         +'<p class="hint">'+provisionFixText(m,d,F.via)+'</p>' : '');
       if(btn) btn.textContent = d===0 ? 'Sichern' : 'Mit Abweichung fortfahren';
     },
-    confirm(){ m.start.provision={soll, ist:soll, balanced:true}; setBalance(roles().provision, soll); saveMonth(m); Sheet.close(); },
+    confirm(){ m.start.provision=recheck(prev, {soll, ist:soll, balanced:true}); setBalance(roles().provision, soll); saveMonth(m); Sheet.close(); },
     save(){
       const v=amtVal(F,'ist'); if(v===null || Number.isNaN(v)){ F.err='Bitte gib den Kontostand ein.'; return Sheet.refresh(); }
       const d=r2(v-soll), o=provisionFixOpts(m,d);
       if(d && o.length && !o.some(([k])=>k===F.via)){ F.err = d<0 ? 'Wähle, woher der Ausgleich kommt.' : 'Wähle, wohin der Überschuss geht.'; return Sheet.refresh(); }
       const balanced = d===0 || o.length>0;
-      m.start.provision={soll, ist:v, balanced, via: d ? F.via : null}; setBalance(roles().provision, balanced ? soll : v); saveMonth(m);
+      m.start.provision=recheck(m.start.provision, {soll, ist:v, balanced, via: d ? F.via : null}); setBalance(roles().provision, balanced ? soll : v); saveMonth(m);
       if(isFix(m.start.provision)){ F.mode='fix'; Sheet.refresh(); } else Sheet.close();
     }};
 }
@@ -1726,7 +1831,7 @@ function restSheet(m){
       const rest={};
       for(const it of fl){ const raw=F.raw[it.id]; const v=raw==null||raw===''?0:parseAmt(raw);
         if(Number.isNaN(v) || v<0){ F.err='Bitte prüfe den Betrag bei «'+it.name+'».'; return Sheet.refresh(); }
-        if(v>flexLeft(m,it)){ F.err='«'+it.name+'»: Der Rest kann nicht grösser sein als das Budget.'; return Sheet.refresh(); }
+        if(v>Math.max(0,flexLeft(m,it))){ F.err='«'+it.name+'»: Der Rest kann nicht grösser sein als das Budget.'; return Sheet.refresh(); }
         rest[it.id]=v; }
       m.close.rest=rest; saveMonth(m); Sheet.close();
     }};
@@ -1830,6 +1935,7 @@ function monthById(id){ return state.months[id]; }
 const ACT = {
   tab(el){ state.tab=el.dataset.tab; state.view=null; saveUi(); render(); window.scrollTo(0,0); },
   toggleSidebar(){ state.ui.sidebar=!state.ui.sidebar; saveUi(); render(); },
+  closeSidebar(){ state.ui.sidebar=false; saveUi(); render(); },
   openMonth(el){ closePop(); state.view={type:'month', id:el.dataset.id}; if(state.tab==='settings') state.tab='months'; saveUi(); render(); window.scrollTo(0,0); },
   back(){ state.view=null; render(); window.scrollTo(0,0); },
   goToday(){ Sheet.stack=[]; $('#layer').innerHTML=''; state.tab='today'; state.view=null; saveUi(); render(); window.scrollTo(0,0); },
@@ -1876,12 +1982,13 @@ const ACT = {
     m.bills=m.bills.filter(x=>x.id!==b.id); if(b.item) m.items=m.items.filter(x=>x.id!==b.item);
     saveMonth(m); Sheet.pop();
   },
-  /* Haken setzen = der geplante Betrag ist überwiesen (bei «!»: die Differenz ist erledigt). Haken entfernen = nichts überwiesen. */
+  /* Haken setzen = der geplante Betrag ist überwiesen (bei «!»: die Differenz ist erledigt). Haken entfernen = nichts überwiesen,
+     nach einem «!» zurück zum vorher überwiesenen Betrag (prev), sonst würde die App den ganzen Betrag nochmals verlangen. */
   toggleSent(el){ const m=monthById(el.dataset.month); if(!m) return; const s=m.start.sent=m.start.sent||{}, acc=el.dataset.acc;
     const g=transferRows(m).find(x=>x.account===acc); if(!g) return;
-    if(g.state==='done') delete s[acc]; else if(g.amount===0) delete s[acc]; else s[acc]=sentEntry(g);
+    if(g.state==='done'){ const prev=s[acc] && s[acc].prev; if(prev) s[acc]=prev; else delete s[acc]; } else if(g.amount===0) delete s[acc]; else s[acc]=sentEntry(g);
     saveMonth(m); Sheet.refresh(); },
-  sentAll(el){ const m=monthById(el.dataset.id); if(!m) return; const s=m.start.sent=m.start.sent||{}; transferRows(m).forEach(g=>{ if(g.amount===0) delete s[g.account]; else s[g.account]=sentEntry(g); }); saveMonth(m); Sheet.close(); },
+  sentAll(el){ const m=monthById(el.dataset.id); if(!m) return; const s=m.start.sent=m.start.sent||{}; transferRows(m).forEach(g=>{ if(g.state==='done') return; if(g.amount===0) delete s[g.account]; else s[g.account]=sentEntry(g); }); saveMonth(m); Sheet.close(); },
   xToggle(el){ const k=el.dataset.x; if(XOPEN.has(k)) XOPEN.delete(k); else XOPEN.add(k); if(Sheet.top()) Sheet.refresh(); else render(); },
   toggleArrived(el){ const m=monthById(el.dataset.month); const b=m&&(m.bills||[]).find(x=>x.id===el.dataset.bill); if(!b) return; b.arrived=!b.arrived; saveMonth(m); if(Sheet.top()) Sheet.refresh(); else render(); },
   reviewAll(el){ const m=monthById(el.dataset.id); if(!m) return; (m.bills||[]).forEach(b=>{ b.arrived=true; }); saveMonth(m); Sheet.close(); },
@@ -1916,7 +2023,7 @@ const ACT = {
     /* Lohntag nur als Erwartung: Vor dem erwarteten Lohn fragt der Dialog nach, ob er schon da ist. */
     const pd=expectedPayday(m.key), early=daysUntil(pd)>0;
     const c=await ask(mName(m.key)+' abschliessen?', 'Die Zahlen werden eingefroren. Der Übertrag von '+chf(carry)+' geht in den '+mName(nk)+'.'+(early?' Lohn um den '+fmtDate(pd)+' erwartet. Ist er schon eingegangen?':''), [{v:'yes',label:'Abschliessen'},{v:'no',label:'Abbrechen',style:'plain'}]);
-    if(c!=='yes') return;
+    if(c!=='yes' || m.status==='closed') return;
     m.status='closed'; m.closedAt=Date.now(); saveMonth(m);
     /* Der nächste Monat liegt seit dem Start als Entwurf bereit. Er bekommt jetzt den Übertrag und offene Rechnungen. */
     const carried=(m.bills||[]).map(b=>Object.assign({}, b, {from:b.from||m.key})), nx=state.months[PLAN_ID+'-'+nk];
@@ -1969,6 +2076,7 @@ document.addEventListener('click', e=>{
   if(el.getAttribute('aria-disabled')==='true'){ e.preventDefault(); showBlocker(el.dataset.blocked); return; }
   if(el.dataset.act!=='planMenu' && !el.closest('#pop')) closePop();
   const f=ACT[el.dataset.act]; if(!f) return;
+  if(state.ui.sidebar && isPhone() && ['tab','openMonth','openTemplate'].includes(el.dataset.act)) state.ui.sidebar=false;
   // Der Hintergrund des Sheets (scrim) fängt jeden Klick im Sheet ab: dort Standardverhalten erlauben (Aufklappen, Label-Fokus).
   if(el.dataset.act!=='scrim') e.preventDefault();
   f(el,e);
@@ -1977,11 +2085,21 @@ function showCalc(el){
   const box=el.closest('label,.field,.row'); const res=box && box.querySelector('[data-calcres]'); if(!res) return;
   const v=parseAmt(el.value); res.textContent = isExpr(el.value) && v!==null && !Number.isNaN(v) ? '= '+chf(v) : '';
 }
-/* Beim Verlassen des Felds wird eine Rechnung durch ihr Ergebnis ersetzt. */
+/* Beim Verlassen des Felds wird eine Rechnung durch ihr Ergebnis ersetzt. Verlässt ein Tipp das Feld, erst danach:
+   Sonst verschiebt sich das Sheet unter dem Finger, und der Tipp trifft daneben. */
+let mouseDown=false;
+document.addEventListener('mousedown', ()=>{ mouseDown=true; }, true);
+document.addEventListener('mouseup', ()=>{ mouseDown=false; }, true);
 document.addEventListener('focusout', e=>{
   const el=e.target; if(!(el.tagName==='INPUT' && el.getAttribute('inputmode')==='decimal') || !isExpr(el.value)) return;
-  const v=parseAmt(el.value); if(v===null || Number.isNaN(v)) return;
-  el.value=fmtNum(v); el.dispatchEvent(new Event('input',{bubbles:true}));
+  const finish=()=>{
+    const f=el.isConnected ? el : el.dataset.f ? $('#layer input[data-f="'+el.dataset.f+'"]') : null; if(!f || f===document.activeElement || !isExpr(f.value)) return;
+    const v=parseAmt(f.value); if(v===null || Number.isNaN(v)) return;
+    f.value=fmtNum(v); f.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  if(!mouseDown){ finish(); return; }
+  let done=false; const later=()=>{ if(done) return; done=true; setTimeout(finish, 0); };
+  document.addEventListener('mouseup', later, {once:true, capture:true}); setTimeout(later, 1500);
 });
 /* Die Plus-Taste nimmt dem Betragsfeld den Fokus nicht weg (Tastatur bleibt offen). */
 ['pointerdown','mousedown'].forEach(t=>document.addEventListener(t, e=>{ if(e.target.closest('.amt-plus')) e.preventDefault(); }));
@@ -1998,14 +2116,17 @@ document.addEventListener('change', e=>{
   if(v && el.closest('#layer') && el.tagName==='SELECT'){ const h=el.closest('label') && el.closest('label').querySelector('[data-acchint]'); if(h) h.innerHTML=accHint(h.dataset.acchint, el.value);
     if(v.onInput && v.onInput(el)) return; if(v.F && el.dataset.f){ v.F[el.dataset.f]=el.value; if(el.dataset.f==='account') v.F.accountTouched=true; if(v.update) v.update(); } }
 });
-document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ if($('#pop')) closePop(); else if(Sheet.top()) Sheet.close(); } });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ const ask=[...document.querySelectorAll('.scrim')].filter(x=>x.querySelector('.dialog')).pop();
+  if(ask) ask.click(); else if($('#pop')) closePop(); else if(Sheet.stack.length>1) Sheet.pop(); else if(Sheet.top()) Sheet.close(); } });
 document.addEventListener('submit', async e=>{
   if(e.target.id!=='loginForm') return; e.preventDefault();
   try{ await DB.login($('#lEmail').value.trim(), $('#lPw').value); await loadData(); }
   catch(err){ $('#main').innerHTML=viewLogin('Anmeldung fehlgeschlagen. Prüf E-Mail und Passwort.'); }
 });
-document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden' && DB.pending.size) DB.flush(); });
-window.addEventListener('online', ()=>{ if(DB.pending.size) DB.flush(); });
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState!=='hidden') DB.refresh(); else if(DB.pending.size) DB.flush(); });
+['online','focus','pageshow'].forEach(t=>window.addEventListener(t, ()=>DB.refresh()));
+/* Bleibt die App sichtbar offen, während du auf einem anderen Gerät arbeitest: einmal pro Minute nachsehen. */
+setInterval(()=>{ if(document.visibilityState==='visible') DB.refresh(); }, 60000);
 
 /* ---------- Start ---------- */
 /* Ältere Daten lesbar halten: fehlende Felder ergänzen, alte Zahlungsarten übersetzen. */
@@ -2060,24 +2181,29 @@ function normalize(){
 async function loadData(){
   $('#main').innerHTML='<div class="center"><p class="page-sub">Lädt …</p></div>';
   DB.loadPending();
-  let plan=null, months={}, settings=null, fromCache=false;
+  const cache=DB.loadCache(), known=new Map((cache && cache.base)||[]); let fromCache=false;
+  state.plan=null; state.months={}; state.settings=null; DB.base=new Map();
   try{
-    const d=await DB.pull();
-    const p=d.plans.find(x=>x.id===PLAN_ID) || d.plans[0];
-    plan = p ? p.data : null;
-    d.months.forEach(r=>{ months[r.id]=r.data; });
-    settings=d.settings;
+    for(const r of await DB.pull()){
+      const j=DB.pending.get(r.key), b=known.get(r.key);
+      DB.pending.delete(r.key); DB.take(r);
+      if(!j) continue;
+      /* Noch nicht gespeicherte Änderungen: Kennt das Gerät ihren Ausgangsstand, werden sie mit dem geladenen Stand zusammengeführt, sonst gelten sie. */
+      const doc=b ? clone(merge3(b.doc, j.doc, r.doc)) : j.doc; adopt(DB.live(r.key), clone(doc));
+      if(canon(doc)!==canon(r.doc)) DB.pending.set(r.key, {table:j.table, id:j.id, doc});
+    }
   }catch(e){
-    const c=DB.loadCache();
-    if(!c){ $('#main').innerHTML='<div class="center"><h1 class="page-title">Keine Verbindung</h1><p class="page-sub">Die Daten konnten nicht geladen werden.</p><button class="btn" onclick="loadData()">Nochmals versuchen</button></div>'; return; }
-    plan=c.plan; months=c.months||{}; settings=c.settings; fromCache=true;
+    if(!cache){ $('#main').innerHTML='<div class="center"><h1 class="page-title">Keine Verbindung</h1><p class="page-sub">Die Daten konnten nicht geladen werden.</p><button class="btn" onclick="loadData()">Nochmals versuchen</button></div>'; return; }
+    state.plan=cache.plan; state.months=cache.months||{}; state.settings=Object.assign(clone(DEFAULT_SETTINGS), cache.settings||{}); DB.base=known; fromCache=true;
   }
-  /* Noch nicht gespeicherte Änderungen sind neuer als der geladene Stand. */
-  for(const j of DB.pending.values()){
-    if(j.table==='plans') plan=j.doc; else if(j.table==='months') months[j.id]=j.doc; else if(j.table==='settings') settings=j.doc;
-  }
-  state.plan=plan; state.months=months; state.settings=Object.assign(clone(DEFAULT_SETTINGS), settings||{});
-  normalize(); syncDrafts(); ensureNextDraft(); applyTheme(); state.ready=true; DB.saveCache(); render();
+  /* Änderungen an Dokumenten, die es in der Datenbank noch nicht gibt (oder ohne Verbindung). */
+  for(const [k,j] of DB.pending){ if(DB.base.has(k) && !fromCache) continue; const d=clone(j.doc);
+    if(j.table==='plans') state.plan=d; else if(j.table==='months') state.months[j.id]=d; else if(j.table==='settings') state.settings=Object.assign(clone(DEFAULT_SETTINGS), d); }
+  if(!state.settings) state.settings=clone(DEFAULT_SETTINGS);
+  normalize();
+  /* Ohne bekannten Ausgangsstand (erster Start nach 1.4 ohne Verbindung) gilt der Stand auf dem Gerät als Ausgangsstand. */
+  [['plans:'+PLAN_ID, state.plan], ...Object.entries(state.months).map(([id,d])=>['months:'+id, d]), ['settings:me', state.settings]].forEach(([k,d])=>{ if(d && !DB.base.has(k)) DB.base.set(k, {rev:null, doc:clone(d)}); });
+  state.ready=true; syncDrafts(); ensureNextDraft(); applyTheme(); DB.savePending(); DB.saveCache(); render();
   if(fromCache) toast('Ohne Verbindung: letzter gespeicherter Stand');
   if(DB.pending.size) DB.flush();
   showWhatsNew();
@@ -2097,7 +2223,7 @@ async function boot(){
 }
 boot();
 /* Nur für den automatischen Test (tools/test_app.py) auf 127.0.0.1. */
-if(location.hostname==='127.0.0.1') window.__bb={get state(){ return state; }, render, DB, ACT, exportJsonText, newMonth, keyForToday, savePlan, saveMonth, parseAmt, transfersOf, reserveSoll, provisionSoll, provisionNet, flexLeft, available, clone, flows, salaryAfter, saveTemplate, startState, stepSubs, transferRows, curMonth, nextDraft, syncDrafts, normalize, expectedPayday, provisionParts, reserveParts};
+if(location.hostname==='127.0.0.1') window.__bb={get state(){ return state; }, render, DB, ACT, exportJsonText, newMonth, keyForToday, merge3, savePlan, saveMonth, parseAmt, transfersOf, reserveSoll, provisionSoll, provisionNet, flexLeft, available, clone, flows, salaryAfter, saveTemplate, startState, stepSubs, transferRows, curMonth, nextDraft, syncDrafts, normalize, expectedPayday, provisionParts, reserveParts};
 if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }); }
 </script>
 </body>
