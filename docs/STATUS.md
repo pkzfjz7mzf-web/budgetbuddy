@@ -190,7 +190,8 @@ Weitere Entscheide (Aaron 24.12.): Monat = Lohnmonat (Start bis Abschluss, Lohnt
 ## 28.12.2026 – Version 1.5: Fehler F1–F11
 - Aaron: eins nach dem anderen, zuerst die 11 Fehler. Die übrigen Entscheide (E2–E5) kommen danach.
 - Alle 11 behoben auf `test`, keine Datenbankänderung nötig (F1 nutzt die vorhandene Spalte `updated_at`).
-- F2: Nur der Abschluss ist korrigiert. Der deutliche Hinweis beim Wählen eines Budgets, das nicht reicht, wartet auf Entscheid E2.
+- F2: Nur der Abschluss ist korrigiert, mehr braucht es nicht: Eine Überschreitung zeigt sich beim Reservenkonto (Hauptablauf in CLAUDE.md). Vorschlag «Rest bezahlen aus» zurückgezogen, Schwere 4 war zu hoch (nur beim Start erreichbar). Meine Testanleitung dazu war im laufenden Monat gar nicht durchführbar.
+- **Offener Fehler, auch live:** Nach dem Prüfen des Reservenkontos beim Abschluss zählt «Erwartete Kontostände» und ein erneutes Öffnen des Schritts das Sparen des Monats doppelt (CHF 200 zu viel), bis der Monat abgeschlossen ist. Ursache: `lastReserveIst` nimmt den eben bestätigten Stand als Ausgangspunkt.
 - F11: Seitenleiste auf dem iPhone liegt über dem Inhalt (nicht entfernt, weil der Entwurf des nächsten Monats sonst nirgends erreichbar wäre).
 - Neue Tests: `tools/test_sync.py` (mehrere Geräte, echte Supabase-Bibliothek gegen nachgebildeten Server), `tools/test_befunde.py` (F2–F11, echte Tipps). Gegenprobe: 1.4 fällt durch.
 - Nicht prüfbar hier: echtes Supabase, iPhone-Tastatur (F8).
